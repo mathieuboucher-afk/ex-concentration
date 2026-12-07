@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Labo Concentration — Exerciseur ST &amp; STE</title>
+    <style>
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --text-main: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --border-strong: #cbd5e1;
+
+            /* Thème dynamique (ST par défaut : sarcelle/cyan) */
+            --bar-bg: #0f172a;
+            --header-grad: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0e7490 100%);
+            --accent: #0d9488;
+            --accent-hover: #0f766e;
+            --accent-soft: #f0fdfa;
+            --accent-border: #99f6e4;
+            --accent-text: #115e59;
+            --pill-bg: #ccfbf1;
+            --pill-text: #115e59;
+            --pill-border: #99f6e4;
+            --ring-color: rgba(13, 148, 136, 0.22);
+
+            --radius-sm: 0.5rem;
+            --radius-md: 0.85rem;
+            --radius-lg: 1.25rem;
+            --radius-xl: 1.5rem;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+
+        body.mode-ste {
+            --bar-bg: #1e1b4b;
+            --header-grad: linear-gradient(135deg, #3730a3 0%, #4338ca 55%, #6b21a8 100%);
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-soft: #eef2ff;
+            --accent-border: #c7d2fe;
+            --accent-text: #3730a3;
+            --pill-bg: #e0e7ff;
+            --pill-text: #3730a3;
+            --pill-border: #c7d2fe;
+            --ring-color: rgba(79, 70, 229, 0.22);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-body);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        /* Fraction mathématique lisible */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 0.25rem;
+            font-size: 0.92em;
+            line-height: 1.15;
+        }
+        .fraction .num {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 0.3rem 0.12rem;
+            font-weight: 700;
+        }
+        .fraction .den {
+            padding: 0.12rem 0.3rem 0;
+            font-weight: 700;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* Bandeau supérieur ST / STE */
+        .program-bar {
+            background-color: var(--bar-bg);
+            color: #ffffff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            transition: background-color 0.3s ease;
+        }
+        .container {
+            width: 100%;
+            max-width: 1024px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        .program-bar-inner {
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .program-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: #e2e8f0;
+        }
+        .program-info strong {
+            color: #ffffff;
+            font-weight: 700;
+        }
+        .mode-switcher {
+            display: inline-flex;
+            background: rgba(0, 0, 0, 0.32);
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-weight: 800;
+            font-size: 0.85rem;
+            letter-spacing: 0.03em;
+            padding: 0.45rem 1.1rem;
+            border-radius: 0.55rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mode-btn:hover {
+            color: #ffffff;
+        }
+        .mode-btn.active {
+            background-color: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+
+        /* En-tête principal */
+        .main-header {
+            background: var(--header-grad);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+            transition: background 0.3s ease;
+        }
+        .header-inner {
+            padding-top: 1.25rem;
+            padding-bottom: 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+        .brand-icon {
+            width: 3.1rem;
+            height: 3.1rem;
+            border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.55rem;
+            flex-shrink: 0;
+        }
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .mode-pill {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .brand-sub {
+            margin: 0.15rem 0 0;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Tableau de bord score */
+        .stats-box {
+            display: flex;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.26);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 1rem;
+            padding: 0.45rem 0.75rem;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 0 0.75rem;
+        }
+        .stat-label {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.82);
+        }
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .stat-streak {
+            color: #fcd34d;
+        }
+        .stat-divider {
+            width: 1px;
+            height: 1.8rem;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Zone principale */
+        main {
+            flex: 1;
+            padding-top: 1.35rem;
+            padding-bottom: 2.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        /* Barre de navigation de session (historique & sauvegarde locale) */
+        .session-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 0.85rem 1.25rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .session-top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .session-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .save-dot {
+            width: 0.55rem;
+            height: 0.55rem;
+            border-radius: 999px;
+            background-color: #10b981;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .session-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-nav {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-body);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-height: 36px;
+        }
+        .btn-nav:hover:not(:disabled) {
+            background-color: #e2e8f0;
+            color: var(--text-main);
+        }
+        .btn-nav:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .btn-reset-session {
+            color: #be123c;
+            background-color: #fff1f2;
+            border-color: #fecdd3;
+        }
+        .btn-reset-session:hover {
+            background-color: #ffe4e6 !important;
+            color: #9f1239 !important;
+        }
+
+        /* Confirmation inline de réinitialisation (sans confirm()) */
+        .reset-confirm-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            background-color: #fff1f2;
+            border: 1px solid #fda4af;
+            border-radius: var(--radius-md);
+            padding: 0.6rem 0.9rem;
+            font-size: 0.84rem;
+            color: #881337;
+        }
+        .reset-confirm-actions {
+            display: flex;
+            gap: 0.45rem;
+        }
+        .btn-confirm-yes {
+            background-color: #e11d48;
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 0.38rem 0.8rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-confirm-yes:hover {
+            background-color: #be123c;
+        }
+        .btn-confirm-no {
+            background-color: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius-sm);
+            padding: 0.38rem 0.8rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Pastilles numérotées cliquables */
+        .pills-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+            padding-top: 0.25rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .problem-pill {
+            min-width: 2.25rem;
+            height: 2.25rem;
+            padding: 0 0.55rem;
+            border-radius: 0.6rem;
+            font-size: 0.82rem;
+            font-weight: 800;
+            border: 2px solid var(--border-strong);
+            background-color: var(--bg-page);
+            color: var(--text-body);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .problem-pill:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent);
+        }
+        .problem-pill.status-correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            color: #14532d;
+        }
+        .problem-pill.status-wrong {
+            background-color: #ffe4e6;
+            border-color: #f43f5e;
+            color: #881337;
+        }
+        .problem-pill.is-current {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ring-color);
+            transform: scale(1.05);
+        }
+        .problem-pill.is-current:not(.status-correct):not(.status-wrong) {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        /* Panneau de contrôle (Filtres + Aide-mémoire) */
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.25rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.85rem;
+            flex: 1;
+            min-width: 260px;
+        }
+        .field-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+        .select-input {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            background-color: var(--bg-page);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .select-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ring-color);
+        }
+
+        .btn-memo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.68rem 1.05rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-body);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            min-height: 42px;
+        }
+        .btn-memo:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* Aide-mémoire dépliable */
+        .memo-panel {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .memo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 0.9rem;
+        }
+        .memo-box {
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1rem;
+            font-size: 0.84rem;
+        }
+        .memo-box h3 {
+            margin: 0 0 0.5rem;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+        .memo-box ul {
+            margin: 0;
+            padding-left: 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        .memo-teal {
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            color: #134e4a;
+        }
+        .memo-cyan {
+            background: #ecfeff;
+            border: 1px solid #a5f3fc;
+            color: #164e63;
+        }
+        .memo-amber {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #78350f;
+        }
+        .formula-pill {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius-sm);
+            padding: 0.45rem 0.65rem;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--text-main);
+            margin-bottom: 0.55rem;
+        }
+        .unit-tag {
+            display: inline-block;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.35rem;
+            padding: 0.05rem 0.4rem;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+        .memo-ste-box {
+            margin-top: 0.9rem;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: var(--radius-md);
+            padding: 0.95rem 1rem;
+            color: #1e1b4b;
+            font-size: 0.85rem;
+        }
+        .memo-ste-box h4 {
+            margin: 0 0 0.4rem;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #312e81;
+        }
+        .molar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 0.35rem 0.85rem;
+            background: #ffffff;
+            border: 1px solid #c7d2fe;
+            border-radius: var(--radius-sm);
+            padding: 0.6rem 0.8rem;
+            margin-top: 0.6rem;
+            font-size: 0.8rem;
+        }
+
+        /* Carte d'exercice principale */
+        .exercise-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+        .exercise-header {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.85rem 1.35rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .badges-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background-color: var(--pill-bg);
+            color: var(--pill-text);
+            border: 1px solid var(--pill-border);
+        }
+        .badge-context {
+            background-color: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .problem-counter {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .exercise-body {
+            padding: 1.5rem 1.35rem 1.75rem;
+        }
+        @media (min-width: 640px) {
+            .exercise-body {
+                padding: 2rem;
+            }
+        }
+
+        .statement-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.1rem;
+        }
+        .context-avatar {
+            width: 3.35rem;
+            height: 3.35rem;
+            border-radius: 1rem;
+            background-color: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.65rem;
+            flex-shrink: 0;
+        }
+        @media (max-width: 520px) {
+            .context-avatar {
+                display: none;
+            }
+        }
+        .statement-content {
+            flex: 1;
+        }
+        .problem-text {
+            margin: 0 0 1.25rem;
+            font-size: 1.08rem;
+            line-height: 1.65;
+            color: var(--text-main);
+        }
+        @media (min-width: 640px) {
+            .problem-text {
+                font-size: 1.15rem;
+            }
+        }
+
+        /* Saisie et boutons d'action */
+        .answer-section {
+            margin-top: 0.5rem;
+        }
+        .answer-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 0.75rem;
+        }
+        .input-wrapper {
+            position: relative;
+            flex: 1 1 230px;
+            max-width: 340px;
+            display: flex;
+            align-items: center;
+        }
+        .answer-input {
+            width: 100%;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background-color: var(--bg-page);
+            border: 2px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 5.5rem 0.75rem 1rem;
+            transition: all 0.2s ease;
+        }
+        .answer-input:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--ring-color);
+        }
+        .answer-input.state-correct {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+            color: #064e3b;
+        }
+        .answer-input.state-wrong {
+            background-color: #fff1f2;
+            border-color: #f43f5e;
+            color: #881337;
+        }
+        .unit-addon {
+            position: absolute;
+            right: 0.65rem;
+            padding: 0.28rem 0.6rem;
+            border-radius: 0.5rem;
+            background-color: #e2e8f0;
+            color: #1e293b;
+            font-weight: 800;
+            font-size: 0.82rem;
+            pointer-events: none;
+        }
+
+        .buttons-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.75rem 1.2rem;
+            border-radius: var(--radius-md);
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            min-height: 46px;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-primary {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+        .btn-secondary {
+            background-color: var(--bg-subtle);
+            color: var(--text-body);
+            border-color: var(--border-strong);
+        }
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+        .btn-new {
+            background-color: #1e293b;
+            color: #ffffff;
+        }
+        .btn-new:hover {
+            background-color: #0f172a;
+        }
+
+        .warning-msg {
+            margin: 0.55rem 0 0;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #e11d48;
+        }
+
+        /* Rétroaction et corrigé détaillé */
+        .feedback-area {
+            margin-top: 1.75rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+        .feedback-banner {
+            padding: 1rem 1.2rem;
+            border-radius: var(--radius-lg);
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+        .feedback-banner.correct {
+            background-color: #ecfdf5;
+            border-color: #34d399;
+            color: #064e3b;
+        }
+        .feedback-banner.wrong {
+            background-color: #fff1f2;
+            border-color: #fb7185;
+            color: #881337;
+        }
+        .feedback-badge-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+        .feedback-banner.correct .feedback-badge-icon {
+            background-color: #10b981;
+        }
+        .feedback-banner.wrong .feedback-badge-icon {
+            background-color: #f43f5e;
+        }
+        .feedback-banner h2 {
+            margin: 0 0 0.15rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+        .feedback-banner p {
+            margin: 0;
+            font-size: 0.92rem;
+        }
+
+        .solution-card {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .solution-header {
+            background: #1e293b;
+            color: #ffffff;
+            padding: 0.65rem 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .solution-header span:last-child {
+            font-size: 0.75rem;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+        .solution-body {
+            padding: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .step-box {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.8rem 1rem;
+        }
+        .step-box.final {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: var(--text-main);
+        }
+        .step-title {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--accent-text);
+            margin-bottom: 0.3rem;
+        }
+        .step-list {
+            margin: 0;
+            padding-left: 1.15rem;
+            font-size: 0.92rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .step-calc {
+            font-size: 0.96rem;
+            line-height: 1.65;
+            color: var(--text-main);
+        }
+
+        /* Pied de page */
+        .site-footer {
+            background: #ffffff;
+            border-top: 1px solid var(--border-color);
+            padding: 0.9rem 1rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Bandeau supérieur : sélecteur de programme ST / STE -->
+    <div class="program-bar" id="program-bar">
+        <div class="container program-bar-inner">
+            <div class="program-info">
+                <span>🎓 Programme scolaire :</span>
+                <strong id="program-full-name">Science et technologie (ST)</strong>
+            </div>
+            <div class="mode-switcher" role="group" aria-label="Choix du programme ST ou STE">
+                <button type="button" id="btn-mode-st" class="mode-btn active">ST</button>
+                <button type="button" id="btn-mode-ste" class="mode-btn">STE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- En-tête principal dynamique -->
+    <header class="main-header">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-icon" id="header-icon">🧪</div>
+                <div>
+                    <div class="brand-title-row">
+                        <h1>Labo Concentration</h1>
+                        <span class="mode-pill" id="header-mode-pill">Mode ST</span>
+                    </div>
+                    <p class="brand-sub" id="header-subtitle">
+                        Science et technologie — Calculs et conversions (<span class="mono"><strong>C = m / V</strong></span>)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Compteur de réussite -->
+            <div class="stats-box">
+                <div class="stat-item">
+                    <span class="stat-label">Réussis</span>
+                    <span class="stat-value" id="stat-correct">0</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-label">Essais</span>
+                    <span class="stat-value" id="stat-attempts">0</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-label">Série</span>
+                    <span class="stat-value stat-streak">🔥 <span id="stat-streak">0</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="container">
+
+        <!-- Barre de navigation et historique de session (sauvegardé dans localStorage) -->
+        <section class="session-card" aria-label="Navigation entre les problèmes de la session">
+            <div class="session-top-row">
+                <div class="session-status">
+                    <span class="save-dot" title="Sauvegarde locale active"></span>
+                    <span id="session-summary-text">Session enregistrée localement • 1 problème</span>
+                </div>
+
+                <div class="session-controls">
+                    <button type="button" id="btn-prev" class="btn-nav" title="Aller au problème précédent">
+                        <span>← Précédent</span>
+                    </button>
+                    <button type="button" id="btn-next" class="btn-nav" title="Aller au problème suivant">
+                        <span>Suivant →</span>
+                    </button>
+                    <button type="button" id="btn-reset-session" class="btn-nav btn-reset-session" title="Effacer l'historique et recommencer une nouvelle session">
+                        <span>🗑️ Réinitialiser la session</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Confirmation inline avant réinitialisation -->
+            <div id="reset-confirm-bar" class="reset-confirm-bar hidden animate-fade-in">
+                <span><strong>Effacer toute la session ?</strong> L'historique des problèmes et tes résultats locaux seront supprimés.</span>
+                <div class="reset-confirm-actions">
+                    <button type="button" id="btn-confirm-reset" class="btn-confirm-yes">Oui, réinitialiser</button>
+                    <button type="button" id="btn-cancel-reset" class="btn-confirm-no">Annuler</button>
+                </div>
+            </div>
+
+            <!-- Liste des pastilles numérotées cliquables -->
+            <div class="pills-strip" id="problem-pills" role="navigation" aria-label="Liste des problèmes"></div>
+        </section>
+
+        <!-- Barre de filtres et aide-mémoire -->
+        <section class="control-card">
+            <div class="control-row">
+                <div class="filters-grid">
+                    <div>
+                        <label for="filter-type" class="field-label">Type de problème</label>
+                        <select id="filter-type" class="select-input">
+                            <option value="ALL">Aléatoire (Tous les types)</option>
+                            <option value="FIND_C">Trouver la concentration (C)</option>
+                            <option value="FIND_M">Trouver la quantité de soluté (m ou n)</option>
+                            <option value="FIND_V">Trouver la quantité de solution (V)</option>
+                            <option value="CONVERT">Convertir une unité de concentration</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter-unit" class="field-label">Unité ciblée</label>
+                        <select id="filter-unit" class="select-input">
+                            <option value="ALL">Toutes les unités disponibles</option>
+                            <option value="g/L">g/L (grammes par litre)</option>
+                            <option value="% m/V">% m/V (pourcentage masse/volume)</option>
+                            <option value="% m/m">% m/m (pourcentage masse/masse)</option>
+                            <option value="% V/V">% V/V (pourcentage volume/volume)</option>
+                            <option value="ppm">ppm (parties par million)</option>
+                            <option value="mol/L" class="ste-only hidden">mol/L (concentration molaire — STE)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-toggle-memo" class="btn-memo">
+                    <span>📖 Aide-mémoire &amp; Formules</span>
+                    <span id="memo-arrow">▼</span>
+                </button>
+            </div>
+
+            <!-- Panneau aide-mémoire dépliable -->
+            <div id="memo-panel" class="memo-panel hidden animate-fade-in">
+                <div class="memo-grid">
+                    <div class="memo-box memo-teal">
+                        <h3>📐 Formules de base</h3>
+                        <div class="formula-pill">
+                            C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span>
+                            <span id="memo-ste-formula" class="hidden" style="margin-left: 0.75rem; padding-left: 0.75rem; border-left: 1px solid #cbd5e1; color: #3730a3;">
+                                C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span>
+                            </span>
+                        </div>
+                        <ul>
+                            <li><strong>C</strong> : Concentration de la solution</li>
+                            <li><strong>m</strong> : Quantité de <em>soluté</em> (masse ou volume)</li>
+                            <li><strong>V</strong> : Quantité totale de <em>solution</em></li>
+                            <li>Isolations : <span class="mono"><strong>m = C × V</strong></span> &nbsp;|&nbsp; <span class="mono"><strong>V = m ÷ C</strong></span></li>
+                        </ul>
+                    </div>
+
+                    <div class="memo-box memo-cyan">
+                        <h3>🧪 Unités de concentration</h3>
+                        <ul>
+                            <li><span class="unit-tag">g/L</span> : grammes de soluté par <strong>1 L</strong> de solution</li>
+                            <li><span class="unit-tag">% m/V</span> : grammes de soluté par <strong>100 mL</strong> de solution</li>
+                            <li><span class="unit-tag">% m/m</span> : grammes de soluté par <strong>100 g</strong> de solution</li>
+                            <li><span class="unit-tag">% V/V</span> : mL de soluté par <strong>100 mL</strong> de solution</li>
+                            <li><span class="unit-tag">ppm</span> : <strong>1 mg/L</strong> (liquide) ou <strong>1 mg/kg</strong> (solide)</li>
+                            <li id="memo-ste-unit" class="hidden"><span class="unit-tag">mol/L</span> : moles de soluté par <strong>1 L</strong> de solution</li>
+                        </ul>
+                    </div>
+
+                    <div class="memo-box memo-amber">
+                        <h3>🔄 Conversions essentielles</h3>
+                        <ul>
+                            <li><strong>Volumes :</strong> 1 L = 1 000 mL (÷ 1 000 pour mL → L)</li>
+                            <li><strong>Masses :</strong> 1 kg = 1 000 g &nbsp;|&nbsp; 1 g = 1 000 mg</li>
+                            <li><strong>Équivalences aqueuses :</strong></li>
+                            <li>• <span class="mono"><strong>1 % m/V = 10 g/L</strong></span></li>
+                            <li>• <span class="mono"><strong>1 g/L = 1 000 ppm</strong></span></li>
+                            <li>• <span class="mono"><strong>1 % m/m = 10 000 ppm</strong></span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bloc spécifique STE -->
+                <div id="memo-ste-section" class="memo-ste-box hidden">
+                    <h4>⚛️ Spécifique au programme STE — Mole et concentration molaire</h4>
+                    <div>
+                        Lien entre la masse (<strong>m</strong> en g), la quantité de matière (<strong>n</strong> en mol) et la masse molaire (<strong>M</strong> en g/mol) :
+                        <span class="unit-tag" style="margin-left: 0.25rem;">n = m ÷ M</span>
+                        <span class="unit-tag">m = n × M</span>
+                        <span class="unit-tag">C (g/L) = C (mol/L) × M</span>
+                    </div>
+                    <div class="molar-grid mono">
+                        <span>NaCl : <strong>58,44</strong> g/mol</span>
+                        <span>NaOH : <strong>40,00</strong> g/mol</span>
+                        <span>HCl : <strong>36,46</strong> g/mol</span>
+                        <span>C₆H₁₂O₆ : <strong>180,16</strong> g/mol</span>
+                        <span>CaCl₂ : <strong>110,98</strong> g/mol</span>
+                        <span>H₂SO₄ : <strong>98,08</strong> g/mol</span>
+                        <span>KNO₃ : <strong>101,10</strong> g/mol</span>
+                        <span>NaHCO₃ : <strong>84,01</strong> g/mol</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Carte de l'exercice -->
+        <section class="exercise-card">
+            <div class="exercise-header">
+                <div class="badges-group">
+                    <span class="badge" id="problem-badge-type">Calcul de concentration</span>
+                    <span class="badge mono" id="problem-badge-unit">g/L</span>
+                    <span class="badge badge-context" id="problem-badge-context">🔬 Laboratoire</span>
+                </div>
+                <span class="problem-counter" id="problem-number">Problème #1 / 1</span>
+            </div>
+
+            <div class="exercise-body">
+                <div class="statement-wrapper">
+                    <div class="context-avatar" id="problem-avatar" aria-hidden="true">🧪</div>
+                    <div class="statement-content">
+                        <p class="problem-text" id="problem-text">Chargement de l'exercice...</p>
+
+                        <div class="answer-section">
+                            <label for="user-answer" class="field-label">Ta réponse numérique :</label>
+                            <div class="answer-controls">
+                                <div class="input-wrapper">
+                                    <input
+                                        type="text"
+                                        id="user-answer"
+                                        class="answer-input"
+                                        inputmode="decimal"
+                                        autocomplete="off"
+                                        placeholder="Ex. : 12,5"
+                                    >
+                                    <span class="unit-addon mono" id="answer-unit-label">g/L</span>
+                                </div>
+
+                                <div class="buttons-row">
+                                    <button type="button" id="btn-check" class="btn btn-primary">
+                                        <span>✓ Vérifier</span>
+                                    </button>
+                                    <button type="button" id="btn-retry" class="btn btn-secondary" title="Effacer la réponse pour recommencer ce même problème">
+                                        <span>↺ Recommencer</span>
+                                    </button>
+                                    <button type="button" id="btn-new" class="btn btn-new" title="Générer et ajouter un nouveau problème à la session">
+                                        <span>🎲 Nouveau problème</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="input-warning" class="warning-msg hidden">
+                                ⚠️ Veuillez entrer une valeur numérique valide (ex. : 4,5 ou 0.025).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zone de rétroaction et démarche -->
+                <div id="feedback-container" class="feedback-area hidden animate-fade-in">
+                    <div id="feedback-banner" class="feedback-banner correct">
+                        <div class="feedback-badge-icon" id="feedback-icon">✓</div>
+                        <div>
+                            <h2 id="feedback-title">Bonne réponse !</h2>
+                            <p id="feedback-subtitle"></p>
+                        </div>
+                    </div>
+
+                    <div class="solution-card">
+                        <div class="solution-header">
+                            <span id="solution-header-title">📋 Démarche détaillée (Formule C = m / V)</span>
+                            <span>Corrigé étape par étape</span>
+                        </div>
+                        <div class="solution-body" id="solution-steps"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-footer">
+        Exerciseur interactif de sciences (ST &amp; STE) — Formules <span class="mono"><strong>C = m / V</strong></span> et <span class="mono"><strong>C = n / V</strong></span> • 14 mises en situation • Sauvegarde locale automatique
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'labo_concentration_session_v1';
+
+        /**
+         * Utilitaires de tirage aléatoire et de formatage
+         */
+        function randItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function formatNumber(num) {
+            if (num === 0) return "0";
+            const rounded = Math.round(num * 100000) / 100000;
+            const parts = rounded.toString().split(".");
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+            return parts.join(",");
+        }
+
+        function parseUserNumber(raw) {
+            if (!raw || typeof raw !== "string") return NaN;
+            const cleaned = raw.trim().replace(/\s+/g, "").replace(",", ".");
+            if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cleaned)) {
+                return NaN;
+            }
+            return parseFloat(cleaned);
+        }
+
+        /**
+         * BANQUE DE 14 MISES EN SITUATION RÉALISTES ET COHÉRENTES
+         */
+        const SCENARIOS = {
+            solidLiquid: [
+                {
+                    id: 1,
+                    theme: "Aquarium récifal",
+                    icon: "🐠",
+                    solute: "sels marins (NaCl)",
+                    solution: "d'eau de mer synthétique pour un aquarium récifal",
+                    prepVerb: "prépare",
+                    prepContext: "Pour maintenir la salinité idéale d'un aquarium récifal, un aquariophile"
+                },
+                {
+                    id: 2,
+                    theme: "Piscine résidentielle",
+                    icon: "🏊",
+                    solute: "sel pour électrolyseur (NaCl)",
+                    solution: "d'eau de piscine traitée au sel",
+                    prepVerb: "ajoute",
+                    prepContext: "Lors de l'ouverture saisonnière d'une piscine résidentielle, on"
+                },
+                {
+                    id: 3,
+                    theme: "Sérum physiologique",
+                    icon: "🏥",
+                    solute: "chlorure de sodium pur (NaCl)",
+                    solution: "de sérum physiologique stérile",
+                    prepVerb: "prépare",
+                    prepContext: "En pharmacie hospitalière, pour le nettoyage des lentilles et des plaies, on"
+                },
+                {
+                    id: 4,
+                    theme: "Boisson sportive",
+                    icon: "🏃",
+                    solute: "glucose et électrolytes",
+                    solution: "de boisson isotonique d'hydratation",
+                    prepVerb: "mélange",
+                    prepContext: "Avant un entraînement d'endurance, une athlète"
+                },
+                {
+                    id: 5,
+                    theme: "Jardin hydroponique",
+                    icon: "🌱",
+                    solute: "nitrate de potassium (KNO₃)",
+                    solution: "de solution nutritive hydroponique",
+                    prepVerb: "formule",
+                    prepContext: "Pour nourrir des plants de tomates en serre hydroponique, un agronome"
+                },
+                {
+                    id: 6,
+                    theme: "Cabane à sucre",
+                    icon: "🍁",
+                    solute: "saccharose naturel",
+                    solution: "de sève d'érable concentrée",
+                    prepVerb: "analyse",
+                    prepContext: "Pendant le temps des sucres à l'érablière, un acériculteur"
+                },
+                {
+                    id: 9,
+                    theme: "Laboratoire de chimie",
+                    icon: "🧪",
+                    solute: "sulfate de cuivre (CuSO₄)",
+                    solution: "de solution aqueuse bleue de laboratoire",
+                    prepVerb: "prépare",
+                    prepContext: "En travaux pratiques de chimie au secondaire, une équipe"
+                },
+                {
+                    id: 10,
+                    theme: "Saumure alimentaire",
+                    icon: "🥒",
+                    solute: "sel de saumurage",
+                    solution: "de saumure de conservation",
+                    prepVerb: "prépare",
+                    prepContext: "Pour la lactofermentation des légumes en cuisine, un artisan"
+                },
+                {
+                    id: 13,
+                    theme: "Culture cellulaire",
+                    icon: "🧫",
+                    solute: "glucose stérile",
+                    solution: "de bouillon nutritif de microbiologie",
+                    prepVerb: "prépare",
+                    prepContext: "Dans un laboratoire de biotechnologie, une technicienne"
+                }
+            ],
+            ppmLiquid: [
+                {
+                    id: 2,
+                    theme: "Piscine municipale",
+                    icon: "🏊",
+                    solute: "chlore libre actif",
+                    medium: "d'eau de piscine municipale"
+                },
+                {
+                    id: 8,
+                    theme: "Écologie d'un lac",
+                    icon: "🏞️",
+                    solute: "phosphates dissous",
+                    medium: "d'eau prélevée dans un lac"
+                },
+                {
+                    id: 8,
+                    theme: "Analyse d'une rivière",
+                    icon: "🌊",
+                    solute: "nitrates agricoles",
+                    medium: "d'eau d'une rivière"
+                },
+                {
+                    id: 14,
+                    theme: "Eau potable municipale",
+                    icon: "🚰",
+                    solute: "fluorure",
+                    medium: "d'eau potable du réseau municipal"
+                },
+                {
+                    id: 14,
+                    theme: "Qualité de l'eau du robinet",
+                    icon: "💧",
+                    solute: "ions calcium",
+                    medium: "d'eau du robinet"
+                },
+                {
+                    id: 1,
+                    theme: "Aquarium d'eau douce",
+                    icon: "🐠",
+                    solute: "ammoniac dissous",
+                    medium: "d'eau d'un aquarium"
+                }
+            ],
+            ppmSolid: [
+                {
+                    id: 8,
+                    theme: "Écotoxicologie aquatique",
+                    icon: "🐟",
+                    solute: "mercure",
+                    medium: "de chair de poisson"
+                },
+                {
+                    id: 14,
+                    theme: "Hygiène dentaire",
+                    icon: "🪥",
+                    solute: "fluorure de sodium",
+                    medium: "de pâte dentifrice"
+                },
+                {
+                    id: 5,
+                    theme: "Analyse de sol agricole",
+                    icon: "🌾",
+                    solute: "potassium assimilable",
+                    medium: "de terreau de jardinage"
+                }
+            ],
+            liquidLiquid: [
+                {
+                    id: 7,
+                    theme: "Nettoyant ménager",
+                    icon: "🧼",
+                    solute: "acide acétique pur",
+                    solution: "de vinaigre ménager nettoyant"
+                },
+                {
+                    id: 7,
+                    theme: "Désinfectant médical",
+                    icon: "🧴",
+                    solute: "éthanol (alcool)",
+                    solution: "de solution antiseptique pour les mains"
+                },
+                {
+                    id: 7,
+                    theme: "Eau de Javel diluée",
+                    icon: "🧽",
+                    solute: "hypochlorite de sodium liquide",
+                    solution: "de solution désinfectante de surface"
+                },
+                {
+                    id: 12,
+                    theme: "Liquide lave-glace",
+                    icon: "🚗",
+                    solute: "méthanol antigel",
+                    solution: "de liquide lave-glace d'hiver"
+                },
+                {
+                    id: 12,
+                    theme: "Liquide de refroidissement",
+                    icon: "❄️",
+                    solute: "éthylène glycol",
+                    solution: "de mélange antigel pour radiateur automobile"
+                }
+            ],
+            solidSolid: [
+                {
+                    id: 11,
+                    theme: "Alliage de bronze",
+                    icon: "🏅",
+                    solute: "étain pur",
+                    solution: "d'un alliage de bronze"
+                },
+                {
+                    id: 11,
+                    theme: "Alliage de laiton",
+                    icon: "🎺",
+                    solute: "zinc",
+                    solution: "d'une pièce en laiton"
+                },
+                {
+                    id: 11,
+                    theme: "Acier inoxydable",
+                    icon: "⚙️",
+                    solute: "chrome",
+                    solution: "d'un lingot d'acier inoxydable"
+                },
+                {
+                    id: 11,
+                    theme: "Bijouterie (or 14 carats)",
+                    icon: "💍",
+                    solute: "or pur",
+                    solution: "d'un bijou en alliage d'or 14 carats"
+                },
+                {
+                    id: 10,
+                    theme: "Sel de déglaçage",
+                    icon: "🧂",
+                    solute: "chlorure de calcium",
+                    solution: "de mélange fondant pour chaussées glacées"
+                }
+            ]
+        };
+
+        // Substances chimiques et mises en situation dédiées au mode STE (mol/L)
+        const STE_SCENARIOS = [
+            {
+                id: 9,
+                theme: "Labo de chimie (NaOH)",
+                icon: "🧪",
+                name: "hydroxyde de sodium",
+                formula: "NaOH",
+                molarMass: 40.00,
+                solution: "de solution basique pour un titrage"
+            },
+            {
+                id: 9,
+                theme: "Labo de chimie (HCl)",
+                icon: "⚗️",
+                name: "acide chlorhydrique",
+                formula: "HCl",
+                molarMass: 36.46,
+                solution: "de solution acide de laboratoire"
+            },
+            {
+                id: 3,
+                theme: "Sérum physiologique (NaCl)",
+                icon: "🏥",
+                name: "chlorure de sodium",
+                formula: "NaCl",
+                molarMass: 58.44,
+                solution: "de solution saline médicale"
+            },
+            {
+                id: 13,
+                theme: "Culture cellulaire (Glucose)",
+                icon: "🧫",
+                name: "glucose",
+                formula: "C₆H₁₂O₆",
+                molarMass: 180.16,
+                solution: "de milieu nutritif cellulaire"
+            },
+            {
+                id: 10,
+                theme: "Déglaçage routier (CaCl₂)",
+                icon: "❄️",
+                name: "chlorure de calcium",
+                formula: "CaCl₂",
+                molarMass: 110.98,
+                solution: "de saumure déglaçante"
+            },
+            {
+                id: 9,
+                theme: "Électrolyte de batterie (H₂SO₄)",
+                icon: "🔋",
+                name: "acide sulfurique",
+                formula: "H₂SO₄",
+                molarMass: 98.08,
+                solution: "de solution électrolytique"
+            },
+            {
+                id: 5,
+                theme: "Engrais hydroponique (KNO₃)",
+                icon: "🌱",
+                name: "nitrate de potassium",
+                formula: "KNO₃",
+                molarMass: 101.10,
+                solution: "de solution fertilisante hydroponique"
+            },
+            {
+                id: 1,
+                theme: "Tampon d'aquarium (NaHCO₃)",
+                icon: "🐠",
+                name: "bicarbonate de sodium",
+                formula: "NaHCO₃",
+                molarMass: 84.01,
+                solution: "de solution tampon d'aquarium"
+            }
+        ];
+
+        /**
+         * GÉNÉRATEUR DE PROBLÈMES ALÉATOIRES (ST & STE)
+         */
+        class ProblemGenerator {
+            static generate(typeFilter = 'ALL', unitFilter = 'ALL', mode = 'ST') {
+                const types = ['FIND_C', 'FIND_M', 'FIND_V', 'CONVERT'];
+                const chosenType = typeFilter === 'ALL' ? randItem(types) : typeFilter;
+
+                if (mode === 'STE') {
+                    if (unitFilter === 'mol/L') {
+                        return this.generateSTEProblem(chosenType);
+                    }
+                    if (unitFilter === 'ALL' && Math.random() < 0.65) {
+                        return this.generateSTEProblem(chosenType);
+                    }
+                }
+
+                const allUnits = ['g/L', '% m/V', '% m/m', '% V/V', 'ppm'];
+                const chosenUnit = (unitFilter === 'ALL' || unitFilter === 'mol/L') ? randItem(allUnits) : unitFilter;
+
+                if (chosenType === 'CONVERT') {
+                    return this.generateConversionProblem(unitFilter, mode);
+                }
+
+                switch (chosenUnit) {
+                    case 'g/L':
+                        return this.generateGLProblem(chosenType);
+                    case '% m/V':
+                        return this.generatePercentMVProblem(chosenType);
+                    case '% m/m':
+                        return this.generatePercentMMProblem(chosenType);
+                    case '% V/V':
+                        return this.generatePercentVVProblem(chosenType);
+                    default:
+                        return this.generatePPMProblem(chosenType);
+                }
+            }
+
+            // =========================================================================
+            // PROBLÈMES SPÉCIFIQUES AU MODE STE (mol/L, mol, M en g/mol)
+            // =========================================================================
+            static generateSTEProblem(type) {
+                if (type === 'CONVERT') {
+                    return this.generateSTEConversionProblem();
+                }
+
+                const sub = randItem(STE_SCENARIOS);
+                const M = sub.molarMass;
+                const c_molL = randItem([0.05, 0.1, 0.15, 0.2, 0.25, 0.4, 0.5, 0.75, 1.0, 1.2, 1.5, 2.0, 2.5]);
+                const v_L = randItem([0.1, 0.2, 0.25, 0.4, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 4.0]);
+                const n_mol = Math.round(c_molL * v_L * 100000) / 100000;
+                const m_g = Math.round(n_mol * M * 10000) / 10000;
+
+                const vUnit = randItem(['L', 'mL', 'mL']);
+                const vDisplay = vUnit === 'mL' ? v_L * 1000 : v_L;
+
+                if (type === 'FIND_C') {
+                    const solUnits = ['mol', 'g', 'g', 'mg'];
+                    if (m_g >= 50) solUnits.push('kg');
+                    const solUnit = randItem(solUnits);
+
+                    let solDisplay, convLine;
+                    if (solUnit === 'mol') {
+                        solDisplay = n_mol;
+                        convLine = `Quantité de soluté (n) = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else if (solUnit === 'g') {
+                        solDisplay = m_g;
+                        convLine = `Masse de soluté (m) = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">m</span><span class="den">M</span></span> = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else if (solUnit === 'mg') {
+                        solDisplay = m_g * 1000;
+                        convLine = `Masse de soluté (m) = ${formatNumber(solDisplay)} mg = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else {
+                        solDisplay = m_g / 1000;
+                        convLine = `Masse de soluté (m) = ${formatNumber(solDisplay)} kg = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    }
+
+                    return {
+                        mode: 'STE',
+                        typeLabel: "Concentration molaire (C)",
+                        unitBadge: "STE • mol/L",
+                        contextLabel: `${sub.icon} ${sub.theme}`,
+                        icon: sub.icon,
+                        text: `On prépare <strong>${formatNumber(vDisplay)} ${vUnit}</strong> ${sub.solution} en dissolvant <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${sub.name} (<strong>${sub.formula}</strong>, M = ${formatNumber(M)} g/mol). Quelle est la concentration molaire de cette solution en <strong>mol/L</strong> ?`,
+                        expectedAnswer: c_molL,
+                        answerUnit: "mol/L",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Soluté : ${sub.formula} (M = <strong>${formatNumber(M)} g/mol</strong>)`,
+                                convLine,
+                                `Volume de solution (V) = ${formatNumber(vDisplay)} ${vUnit}` + (vUnit === 'mL' ? ` ÷ 1 000 = <strong>${formatNumber(v_L)} L</strong>` : ''),
+                                `Concentration recherchée (C) = ? mol/L`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span> &nbsp; (ou C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> avec m en mol)`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(n_mol)} mol</span><span class="den">${formatNumber(v_L)} L</span></span> = <strong>${formatNumber(c_molL)} mol/L</strong>`,
+                            conclusion: `La concentration molaire de la solution est de <strong>${formatNumber(c_molL)} mol/L</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetUnits = ['mol', 'mol', 'g', 'g', 'mg'];
+                    if (m_g >= 50) targetUnits.push('kg');
+                    const targetUnit = randItem(targetUnits);
+
+                    let expected, extraCalc = '';
+                    if (targetUnit === 'mol') {
+                        expected = n_mol;
+                    } else if (targetUnit === 'g') {
+                        expected = m_g;
+                        extraCalc = `<br>Conversion en grammes : m = n × M = ${formatNumber(n_mol)} mol × ${formatNumber(M)} g/mol = <strong>${formatNumber(m_g)} g</strong>`;
+                    } else if (targetUnit === 'mg') {
+                        expected = m_g * 1000;
+                        extraCalc = `<br>Conversion en g : m = ${formatNumber(n_mol)} mol × ${formatNumber(M)} g/mol = ${formatNumber(m_g)} g<br>Conversion en mg : ${formatNumber(m_g)} g × 1 000 = <strong>${formatNumber(expected)} mg</strong>`;
+                    } else {
+                        expected = m_g / 1000;
+                        extraCalc = `<br>Conversion en g : m = ${formatNumber(n_mol)} mol × ${formatNumber(M)} g/mol = ${formatNumber(m_g)} g<br>Conversion en kg : ${formatNumber(m_g)} g ÷ 1 000 = <strong>${formatNumber(expected)} kg</strong>`;
+                    }
+
+                    return {
+                        mode: 'STE',
+                        typeLabel: "Quantité de soluté (n ou m)",
+                        unitBadge: `STE • mol/L → ${targetUnit}`,
+                        contextLabel: `${sub.icon} ${sub.theme}`,
+                        icon: sub.icon,
+                        text: `On prélève <strong>${formatNumber(vDisplay)} ${vUnit}</strong> ${sub.solution} contenant du ${sub.name} (<strong>${sub.formula}</strong>, M = ${formatNumber(M)} g/mol) à une concentration de <strong>${formatNumber(c_molL)} mol/L</strong>. Quelle quantité de soluté, en <strong>${targetUnit}</strong>, ce volume renferme-t-il ?`,
+                        expectedAnswer: expected,
+                        answerUnit: targetUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration molaire (C) = <strong>${formatNumber(c_molL)} mol/L</strong>`,
+                                `Volume de solution (V) = ${formatNumber(vDisplay)} ${vUnit}` + (vUnit === 'mL' ? ` ÷ 1 000 = <strong>${formatNumber(v_L)} L</strong>` : ''),
+                                `Masse molaire de ${sub.formula} (M) = <strong>${formatNumber(M)} g/mol</strong>`,
+                                `Quantité de soluté recherchée = ? ${targetUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span> &nbsp;⟹&nbsp; n = C × V` + (targetUnit !== 'mol' ? ` &nbsp;puis&nbsp; m = n × M` : ''),
+                            calc: `n = ${formatNumber(c_molL)} mol/L × ${formatNumber(v_L)} L = <strong>${formatNumber(n_mol)} mol</strong>` + extraCalc,
+                            conclusion: `La solution renferme <strong>${formatNumber(expected)} ${targetUnit}</strong> de ${sub.formula}.`
+                        })
+                    };
+                } else {
+                    const solUnits = ['mol', 'g', 'g', 'mg'];
+                    if (m_g >= 50) solUnits.push('kg');
+                    const solUnit = randItem(solUnits);
+
+                    let solDisplay, convLine;
+                    if (solUnit === 'mol') {
+                        solDisplay = n_mol;
+                        convLine = `Quantité de soluté (n) = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else if (solUnit === 'g') {
+                        solDisplay = m_g;
+                        convLine = `Masse de soluté (m) = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else if (solUnit === 'mg') {
+                        solDisplay = m_g * 1000;
+                        convLine = `Masse de soluté (m) = ${formatNumber(solDisplay)} mg = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    } else {
+                        solDisplay = m_g / 1000;
+                        convLine = `Masse de soluté (m) = ${formatNumber(solDisplay)} kg = ${formatNumber(m_g)} g &nbsp;⟹&nbsp; n = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(n_mol)} mol</strong>`;
+                    }
+
+                    const targetVUnit = randItem(['L', 'mL', 'mL']);
+                    const expectedV = targetVUnit === 'mL' ? v_L * 1000 : v_L;
+
+                    return {
+                        mode: 'STE',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "STE • mol/L",
+                        contextLabel: `${sub.icon} ${sub.theme}`,
+                        icon: sub.icon,
+                        text: `Quel volume total ${sub.solution}, en <strong>${targetVUnit}</strong>, peut-on préparer avec <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${sub.name} (<strong>${sub.formula}</strong>, M = ${formatNumber(M)} g/mol) si l'on souhaite obtenir une concentration de <strong>${formatNumber(c_molL)} mol/L</strong> ?`,
+                        expectedAnswer: expectedV,
+                        answerUnit: targetVUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration molaire (C) = <strong>${formatNumber(c_molL)} mol/L</strong>`,
+                                convLine,
+                                `Volume de solution recherché (V) = ? ${targetVUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">n</span><span class="den">C</span></span>`,
+                            calc: `V = <span class="fraction"><span class="num">${formatNumber(n_mol)} mol</span><span class="den">${formatNumber(c_molL)} mol/L</span></span> = <strong>${formatNumber(v_L)} L</strong>` +
+                                  (targetVUnit === 'mL' ? `<br>Conversion en mL : ${formatNumber(v_L)} L × 1 000 = <strong>${formatNumber(expectedV)} mL</strong>` : ''),
+                            conclusion: `On peut préparer <strong>${formatNumber(expectedV)} ${targetVUnit}</strong> de solution.`
+                        })
+                    };
+                }
+            }
+
+            // --- CONVERSIONS SPÉCIFIQUES AU MODE STE ---
+            static generateSTEConversionProblem() {
+                const sub = randItem(STE_SCENARIOS);
+                const M = sub.molarMass;
+
+                const steConversions = [
+                    {
+                        from: 'mol/L', to: 'g/L',
+                        gen: () => {
+                            const c_molL = randItem([0.05, 0.1, 0.2, 0.25, 0.4, 0.5, 0.75, 1.2, 1.5, 2.0]);
+                            const ans = Math.round(c_molL * M * 1000) / 1000;
+                            return {
+                                val: c_molL, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_molL)} mol/L</strong> (soit ${formatNumber(c_molL)} mol dans 1 L)`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>g/L</strong>`
+                                ],
+                                formula: `m = n × M &nbsp;et&nbsp; C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span>`,
+                                calc: `Masse de soluté dans 1 L : m = ${formatNumber(c_molL)} mol × ${formatNumber(M)} g/mol = <strong>${formatNumber(ans)} g</strong><br>C = <span class="fraction"><span class="num">${formatNumber(ans)} g</span><span class="den">1 L</span></span> = <strong>${formatNumber(ans)} g/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_molL)} mol/L de ${sub.formula} équivaut à <strong>${formatNumber(ans)} g/L</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'g/L', to: 'mol/L',
+                        gen: () => {
+                            const targetMolL = randItem([0.05, 0.1, 0.2, 0.25, 0.4, 0.5, 0.8, 1.0, 1.5, 2.0]);
+                            const c_gL = Math.round(targetMolL * M * 100) / 100;
+                            const ans = Math.round((c_gL / M) * 10000) / 10000;
+                            return {
+                                val: c_gL, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_gL)} g/L</strong> (soit ${formatNumber(c_gL)} g dans 1 L)`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>mol/L</strong>`
+                                ],
+                                formula: `n = <span class="fraction"><span class="num">m</span><span class="den">M</span></span> &nbsp;et&nbsp; C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span>`,
+                                calc: `Nombre de moles dans 1 L : n = <span class="fraction"><span class="num">${formatNumber(c_gL)} g</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(ans)} mol</strong><br>C = <span class="fraction"><span class="num">${formatNumber(ans)} mol</span><span class="den">1 L</span></span> = <strong>${formatNumber(ans)} mol/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_gL)} g/L de ${sub.formula} correspond à <strong>${formatNumber(ans)} mol/L</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'mol/L', to: '% m/V',
+                        gen: () => {
+                            const c_molL = randItem([0.1, 0.2, 0.25, 0.4, 0.5, 0.8, 1.0, 1.5, 2.0]);
+                            const c_gL = Math.round(c_molL * M * 1000) / 1000;
+                            const ans = Math.round((c_gL / 10) * 10000) / 10000;
+                            return {
+                                val: c_molL, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_molL)} mol/L</strong>`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>% m/V</strong> (grammes pour <strong>100 mL</strong>)`
+                                ],
+                                formula: `C (g/L) = C (mol/L) × M &nbsp;puis&nbsp; % m/V = <span class="fraction"><span class="num">g</span><span class="den">100 mL</span></span>`,
+                                calc: `1) En g/L : ${formatNumber(c_molL)} mol/L × ${formatNumber(M)} g/mol = ${formatNumber(c_gL)} g/L (soit ${formatNumber(c_gL)} g / 1 000 mL)<br>2) Pour 100 mL (÷ 10) : C = <span class="fraction"><span class="num">${formatNumber(c_gL)} g</span><span class="den">1 000 mL</span></span> × 100 mL = <strong>${formatNumber(ans)} % m/V</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_molL)} mol/L de ${sub.formula} équivaut à <strong>${formatNumber(ans)} % m/V</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: '% m/V', to: 'mol/L',
+                        gen: () => {
+                            const targetMolL = randItem([0.1, 0.2, 0.25, 0.4, 0.5, 0.75, 1.0, 1.5]);
+                            const c_gL = Math.round(targetMolL * M * 100) / 100;
+                            const c_pct = Math.round((c_gL / 10) * 1000) / 1000;
+                            const ans = Math.round((c_gL / M) * 10000) / 10000;
+                            return {
+                                val: c_pct, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_pct)} % m/V</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 mL</span></span>`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>mol/L</strong>`
+                                ],
+                                formula: `n = <span class="fraction"><span class="num">m</span><span class="den">M</span></span> &nbsp;et&nbsp; C = <span class="fraction"><span class="num">n</span><span class="den">V</span></span>`,
+                                calc: `1) En g/L (× 10) : ${formatNumber(c_pct)} g / 100 mL = ${formatNumber(c_gL)} g/L<br>2) En mol/L : C = <span class="fraction"><span class="num">${formatNumber(c_gL)} g/L</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(ans)} mol/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_pct)} % m/V de ${sub.formula} équivaut à <strong>${formatNumber(ans)} mol/L</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'mol/L', to: 'ppm',
+                        gen: () => {
+                            const c_molL = randItem([0.001, 0.002, 0.005, 0.01, 0.02, 0.05]);
+                            const c_gL = Math.round(c_molL * M * 10000) / 10000;
+                            const ans = Math.round(c_gL * 1000 * 100) / 100;
+                            return {
+                                val: c_molL, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_molL)} mol/L</strong>`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>ppm</strong> (<strong>1 mg/L</strong>)`
+                                ],
+                                formula: `C (g/L) = C (mol/L) × M &nbsp;puis&nbsp; 1 g/L = 1 000 ppm`,
+                                calc: `1) En g/L : ${formatNumber(c_molL)} mol/L × ${formatNumber(M)} g/mol = ${formatNumber(c_gL)} g/L<br>2) En mg/L (ppm) : ${formatNumber(c_gL)} g/L × 1 000 = <strong>${formatNumber(ans)} ppm</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_molL)} mol/L de ${sub.formula} correspond à <strong>${formatNumber(ans)} ppm</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'ppm', to: 'mol/L',
+                        gen: () => {
+                            const targetMolL = randItem([0.002, 0.005, 0.01, 0.02, 0.025, 0.05]);
+                            const c_gL = Math.round(targetMolL * M * 1000) / 1000;
+                            const c_ppm = Math.round(c_gL * 1000);
+                            const ans = Math.round(((c_ppm / 1000) / M) * 100000) / 100000;
+                            return {
+                                val: c_ppm, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(c_ppm)} ppm</strong> = <strong>${formatNumber(c_ppm)} mg/L</strong>`,
+                                    `Masse molaire de ${sub.formula} : M = <strong>${formatNumber(M)} g/mol</strong>`,
+                                    `Unité recherchée : <strong>mol/L</strong>`
+                                ],
+                                formula: `C (g/L) = <span class="fraction"><span class="num">ppm</span><span class="den">1 000</span></span> &nbsp;puis&nbsp; C (mol/L) = <span class="fraction"><span class="num">C (g/L)</span><span class="den">M</span></span>`,
+                                calc: `1) En g/L : ${formatNumber(c_ppm)} mg/L ÷ 1 000 = ${formatNumber(c_ppm / 1000)} g/L<br>2) En mol/L : C = <span class="fraction"><span class="num">${formatNumber(c_ppm / 1000)} g/L</span><span class="den">${formatNumber(M)} g/mol</span></span> = <strong>${formatNumber(ans)} mol/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(c_ppm)} ppm de ${sub.formula} correspond à <strong>${formatNumber(ans)} mol/L</strong>.`
+                            };
+                        }
+                    }
+                ];
+
+                const selected = randItem(steConversions);
+                const details = selected.gen();
+
+                return {
+                    mode: 'STE',
+                    typeLabel: "Conversion molaire (STE)",
+                    unitBadge: `STE • ${selected.from} → ${selected.to}`,
+                    contextLabel: `${sub.icon} ${sub.theme}`,
+                    icon: "⚛️",
+                    text: `Une préparation ${sub.solution} contenant du ${sub.name} (<strong>${sub.formula}</strong>, M = ${formatNumber(M)} g/mol) affiche une concentration de <strong>${formatNumber(details.val)} ${selected.from}</strong>. Convertis cette concentration en <strong>${selected.to}</strong>.`,
+                    expectedAnswer: details.ans,
+                    answerUnit: selected.to,
+                    steps: this.buildFormulaSteps({
+                        data: details.data,
+                        formula: details.formula,
+                        calc: details.calc,
+                        conclusion: details.conclusion
+                    })
+                };
+            }
+
+            // =========================================================================
+            // PROBLÈMES EN g/L (Solide dans liquide)
+            // =========================================================================
+            static generateGLProblem(type) {
+                const ctx = randItem(SCENARIOS.solidLiquid);
+                const c_gL = randItem([2, 4, 5, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 75, 80, 120]);
+                const v_L = randItem([0.1, 0.2, 0.25, 0.4, 0.5, 0.75, 1.2, 1.5, 2, 2.5, 3, 4, 5]);
+                const m_g = Math.round(c_gL * v_L * 10000) / 10000;
+
+                const massUnit = randItem(['g', 'g', 'mg', 'kg']);
+                let mDisplay = m_g;
+                if (massUnit === 'mg') mDisplay = m_g * 1000;
+                if (massUnit === 'kg') mDisplay = m_g / 1000;
+
+                const volUnit = randItem(['L', 'mL', 'mL']);
+                let vDisplay = v_L;
+                if (volUnit === 'mL') vDisplay = v_L * 1000;
+
+                if (type === 'FIND_C') {
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Trouver la concentration (C)",
+                        unitBadge: "g/L",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `${ctx.prepContext} ${ctx.prepVerb} <strong>${formatNumber(mDisplay)} ${massUnit}</strong> de ${ctx.solute} pour obtenir un volume total de <strong>${formatNumber(vDisplay)} ${volUnit}</strong> ${ctx.solution}. Quelle est la concentration de cette solution en <strong>g/L</strong> ?`,
+                        expectedAnswer: c_gL,
+                        answerUnit: "g/L",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Quantité de soluté (m) = ${formatNumber(mDisplay)} ${massUnit}` + (massUnit !== 'g' ? ` = <strong>${formatNumber(m_g)} g</strong>` : ''),
+                                `Quantité de solution (V) = ${formatNumber(vDisplay)} ${volUnit}` + (volUnit !== 'L' ? ` = <strong>${formatNumber(v_L)} L</strong>` : ''),
+                                `Concentration recherchée (C) = ? g/L`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span>`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(v_L)} L</span></span> = <strong>${formatNumber(c_gL)} g/L</strong>`,
+                            conclusion: `La concentration de la solution est de <strong>${formatNumber(c_gL)} g/L</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetMassUnit = randItem(['g', 'g', 'mg', 'kg']);
+                    let expectedM = m_g;
+                    if (targetMassUnit === 'mg') expectedM = m_g * 1000;
+                    if (targetMassUnit === 'kg') expectedM = m_g / 1000;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de soluté (m)",
+                        unitBadge: "g/L",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `On dispose de <strong>${formatNumber(vDisplay)} ${volUnit}</strong> ${ctx.solution} dont la concentration en ${ctx.solute} est de <strong>${formatNumber(c_gL)} g/L</strong>. Quelle masse de ${ctx.solute}, en <strong>${targetMassUnit}</strong>, cette solution contient-elle ?`,
+                        expectedAnswer: expectedM,
+                        answerUnit: targetMassUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_gL)} g/L</strong>`,
+                                `Quantité de solution (V) = ${formatNumber(vDisplay)} ${volUnit}` + (volUnit !== 'L' ? ` = <strong>${formatNumber(v_L)} L</strong>` : ''),
+                                `Quantité de soluté recherchée (m) = ? ${targetMassUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; m = C × V`,
+                            calc: `m = ${formatNumber(c_gL)} g/L × ${formatNumber(v_L)} L = <strong>${formatNumber(m_g)} g</strong>` +
+                                  (targetMassUnit !== 'g' ? `<br>Conversion en ${targetMassUnit} : <strong>${formatNumber(expectedM)} ${targetMassUnit}</strong>` : ''),
+                            conclusion: `La solution contient <strong>${formatNumber(expectedM)} ${targetMassUnit}</strong> de ${ctx.solute}.`
+                        })
+                    };
+                } else {
+                    const targetVolUnit = randItem(['L', 'mL', 'mL']);
+                    let expectedV = v_L;
+                    if (targetVolUnit === 'mL') expectedV = v_L * 1000;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "g/L",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Quel volume total ${ctx.solution}, en <strong>${targetVolUnit}</strong>, peut-on obtenir avec <strong>${formatNumber(mDisplay)} ${massUnit}</strong> de ${ctx.solute} si l'on vise une concentration de <strong>${formatNumber(c_gL)} g/L</strong> ?`,
+                        expectedAnswer: expectedV,
+                        answerUnit: targetVolUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_gL)} g/L</strong>`,
+                                `Quantité de soluté (m) = ${formatNumber(mDisplay)} ${massUnit}` + (massUnit !== 'g' ? ` = <strong>${formatNumber(m_g)} g</strong>` : ''),
+                                `Quantité de solution recherchée (V) = ? ${targetVolUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">m</span><span class="den">C</span></span>`,
+                            calc: `V = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(c_gL)} g/L</span></span> = <strong>${formatNumber(v_L)} L</strong>` +
+                                  (targetVolUnit === 'mL' ? `<br>Conversion en mL : ${formatNumber(v_L)} L × 1 000 = <strong>${formatNumber(expectedV)} mL</strong>` : ''),
+                            conclusion: `On peut préparer <strong>${formatNumber(expectedV)} ${targetVolUnit}</strong> de solution.`
+                        })
+                    };
+                }
+            }
+
+            // =========================================================================
+            // PROBLÈMES EN % m/V (Solide dans liquide)
+            // =========================================================================
+            static generatePercentMVProblem(type) {
+                const ctx = randItem(SCENARIOS.solidLiquid);
+                const c_pct = randItem([0.5, 0.9, 1.5, 2, 2.5, 3.5, 4, 5, 6, 8, 10, 12, 15, 20, 25]);
+                const v_mL = randItem([50, 100, 150, 200, 250, 400, 500, 750, 1000, 1500, 2000]);
+                const m_g = Math.round((c_pct / 100) * v_mL * 10000) / 10000;
+
+                const massUnit = randItem(['g', 'g', 'mg']);
+                const mDisplay = massUnit === 'mg' ? m_g * 1000 : m_g;
+
+                const volUnit = v_mL >= 250 ? randItem(['mL', 'L']) : 'mL';
+                const vDisplay = volUnit === 'L' ? v_mL / 1000 : v_mL;
+
+                if (type === 'FIND_C') {
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Trouver la concentration (C)",
+                        unitBadge: "% m/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `${ctx.prepContext} ${ctx.prepVerb} <strong>${formatNumber(mDisplay)} ${massUnit}</strong> de ${ctx.solute} dans un volume final de <strong>${formatNumber(vDisplay)} ${volUnit}</strong> ${ctx.solution}. Quelle est la concentration de cette préparation en <strong>% m/V</strong> ?`,
+                        expectedAnswer: c_pct,
+                        answerUnit: "% m/V",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Quantité de soluté (m) = ${formatNumber(mDisplay)} ${massUnit}` + (massUnit === 'mg' ? ` ÷ 1 000 = <strong>${formatNumber(m_g)} g</strong>` : ''),
+                                `Quantité de solution (V) = ${formatNumber(vDisplay)} ${volUnit}` + (volUnit === 'L' ? ` × 1 000 = <strong>${formatNumber(v_mL)} mL</strong>` : ''),
+                                `Concentration recherchée (C) = ? % m/V (g / 100 mL)`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé en g pour 100 mL)`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(m_g)} g</span><span class="den">${formatNumber(v_mL)} mL</span></span> × 100 = <strong>${formatNumber(c_pct)} % m/V</strong>`,
+                            conclusion: `La concentration de cette préparation est de <strong>${formatNumber(c_pct)} % m/V</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetMassUnit = randItem(['g', 'g', 'mg']);
+                    const expectedM = targetMassUnit === 'mg' ? m_g * 1000 : m_g;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de soluté (m)",
+                        unitBadge: "% m/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Un contenant renferme <strong>${formatNumber(vDisplay)} ${volUnit}</strong> ${ctx.solution} concentrée à <strong>${formatNumber(c_pct)} % m/V</strong> en ${ctx.solute}. Quelle masse de ${ctx.solute}, en <strong>${targetMassUnit}</strong>, se trouve dans ce contenant ?`,
+                        expectedAnswer: expectedM,
+                        answerUnit: targetMassUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % m/V</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 mL</span></span>`,
+                                `Quantité de solution (V) = ${formatNumber(vDisplay)} ${volUnit}` + (volUnit === 'L' ? ` = <strong>${formatNumber(v_mL)} mL</strong>` : ''),
+                                `Quantité de soluté recherchée (m) = ? ${targetMassUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; m = C × V`,
+                            calc: `m = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 mL</span></span> × ${formatNumber(v_mL)} mL = <strong>${formatNumber(m_g)} g</strong>` +
+                                  (targetMassUnit === 'mg' ? `<br>Conversion en mg : ${formatNumber(m_g)} g × 1 000 = <strong>${formatNumber(expectedM)} mg</strong>` : ''),
+                            conclusion: `Ce contenant renferme <strong>${formatNumber(expectedM)} ${targetMassUnit}</strong> de ${ctx.solute}.`
+                        })
+                    };
+                } else {
+                    const targetVolUnit = v_mL >= 500 ? randItem(['mL', 'L']) : 'mL';
+                    const expectedV = targetVolUnit === 'L' ? v_mL / 1000 : v_mL;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "% m/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Quel volume ${ctx.solution}, en <strong>${targetVolUnit}</strong>, faut-il utiliser pour disposer exactement de <strong>${formatNumber(mDisplay)} ${massUnit}</strong> de ${ctx.solute} sachant que la solution a une concentration de <strong>${formatNumber(c_pct)} % m/V</strong> ?`,
+                        expectedAnswer: expectedV,
+                        answerUnit: targetVolUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % m/V</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 mL</span></span>`,
+                                `Quantité de soluté (m) = ${formatNumber(mDisplay)} ${massUnit}` + (massUnit === 'mg' ? ` = <strong>${formatNumber(m_g)} g</strong>` : ''),
+                                `Quantité de solution recherchée (V) = ? ${targetVolUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">m</span><span class="den">C</span></span>`,
+                            calc: `V = ${formatNumber(m_g)} g ÷ <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 mL</span></span> = <span class="fraction"><span class="num">${formatNumber(m_g)} g × 100 mL</span><span class="den">${formatNumber(c_pct)} g</span></span> = <strong>${formatNumber(v_mL)} mL</strong>` +
+                                  (targetVolUnit === 'L' ? `<br>Conversion en L : ${formatNumber(v_mL)} mL ÷ 1 000 = <strong>${formatNumber(expectedV)} L</strong>` : ''),
+                            conclusion: `Il faut utiliser <strong>${formatNumber(expectedV)} ${targetVolUnit}</strong> de solution.`
+                        })
+                    };
+                }
+            }
+
+            // =========================================================================
+            // PROBLÈMES EN % m/m (Solide dans solide — Alliages, mélanges secs)
+            // =========================================================================
+            static generatePercentMMProblem(type) {
+                const ctx = randItem(SCENARIOS.solidSolid);
+                const c_pct = randItem([1, 2, 2.5, 4, 5, 7.5, 8, 10, 12, 15, 18, 20, 25, 30, 58.3]);
+                const total_g = randItem([40, 50, 80, 100, 150, 200, 250, 400, 500, 800, 1000, 2000]);
+                const solute_g = Math.round((c_pct / 100) * total_g * 10000) / 10000;
+
+                const solUnit = solute_g >= 1 ? randItem(['g', 'g', 'mg']) : 'mg';
+                const solDisplay = solUnit === 'mg' ? solute_g * 1000 : solute_g;
+
+                const totUnit = total_g >= 500 ? randItem(['g', 'kg']) : 'g';
+                const totDisplay = totUnit === 'kg' ? total_g / 1000 : total_g;
+
+                if (type === 'FIND_C') {
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Trouver la concentration (C)",
+                        unitBadge: "% m/m",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `L'analyse métallurgique ou chimique ${ctx.solution} d'une masse totale de <strong>${formatNumber(totDisplay)} ${totUnit}</strong> indique qu'il contient <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${ctx.solute}. Quelle est la concentration massique de ce mélange en <strong>% m/m</strong> ?`,
+                        expectedAnswer: c_pct,
+                        answerUnit: "% m/m",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Quantité de soluté (m) = ${formatNumber(solDisplay)} ${solUnit}` + (solUnit === 'mg' ? ` ÷ 1 000 = <strong>${formatNumber(solute_g)} g</strong>` : ''),
+                                `Quantité totale de solution (V) = ${formatNumber(totDisplay)} ${totUnit}` + (totUnit === 'kg' ? ` × 1 000 = <strong>${formatNumber(total_g)} g</strong>` : ''),
+                                `Concentration recherchée (C) = ? % m/m (g / 100 g)`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé en g pour 100 g)`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(solute_g)} g</span><span class="den">${formatNumber(total_g)} g</span></span> × 100 = <strong>${formatNumber(c_pct)} % m/m</strong>`,
+                            conclusion: `La concentration de ce mélange solide est de <strong>${formatNumber(c_pct)} % m/m</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetSolUnit = randItem(['g', 'g', 'mg']);
+                    const expectedSol = targetSolUnit === 'mg' ? solute_g * 1000 : solute_g;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de soluté (m)",
+                        unitBadge: "% m/m",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Un échantillon constitué ${ctx.solution} possède une masse totale de <strong>${formatNumber(totDisplay)} ${totUnit}</strong>. Sachant que sa teneur en ${ctx.solute} est de <strong>${formatNumber(c_pct)} % m/m</strong>, quelle masse de ${ctx.solute}, en <strong>${targetSolUnit}</strong>, renferme-t-il ?`,
+                        expectedAnswer: expectedSol,
+                        answerUnit: targetSolUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % m/m</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 g</span></span>`,
+                                `Quantité totale de solution (V) = ${formatNumber(totDisplay)} ${totUnit}` + (totUnit === 'kg' ? ` = <strong>${formatNumber(total_g)} g</strong>` : ''),
+                                `Quantité de soluté recherchée (m) = ? ${targetSolUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; m = C × V`,
+                            calc: `m = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 g</span></span> × ${formatNumber(total_g)} g = <strong>${formatNumber(solute_g)} g</strong>` +
+                                  (targetSolUnit === 'mg' ? `<br>Conversion en mg : ${formatNumber(solute_g)} g × 1 000 = <strong>${formatNumber(expectedSol)} mg</strong>` : ''),
+                            conclusion: `L'échantillon renferme <strong>${formatNumber(expectedSol)} ${targetSolUnit}</strong> de ${ctx.solute}.`
+                        })
+                    };
+                } else {
+                    const targetTotUnit = total_g >= 500 ? randItem(['g', 'kg']) : 'g';
+                    const expectedTot = targetTotUnit === 'kg' ? total_g / 1000 : total_g;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "% m/m",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Quelle masse totale ${ctx.solution}, en <strong>${targetTotUnit}</strong>, peut-on produire à partir de <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${ctx.solute} si la concentration visée est de <strong>${formatNumber(c_pct)} % m/m</strong> ?`,
+                        expectedAnswer: expectedTot,
+                        answerUnit: targetTotUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % m/m</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 g</span></span>`,
+                                `Quantité de soluté (m) = ${formatNumber(solDisplay)} ${solUnit}` + (solUnit === 'mg' ? ` = <strong>${formatNumber(solute_g)} g</strong>` : ''),
+                                `Quantité totale de solution recherchée (V) = ? ${targetTotUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">m</span><span class="den">C</span></span>`,
+                            calc: `V = ${formatNumber(solute_g)} g ÷ <span class="fraction"><span class="num">${formatNumber(c_pct)} g</span><span class="den">100 g</span></span> = <span class="fraction"><span class="num">${formatNumber(solute_g)} g × 100 g</span><span class="den">${formatNumber(c_pct)} g</span></span> = <strong>${formatNumber(total_g)} g</strong>` +
+                                  (targetTotUnit === 'kg' ? `<br>Conversion en kg : ${formatNumber(total_g)} g ÷ 1 000 = <strong>${formatNumber(expectedTot)} kg</strong>` : ''),
+                            conclusion: `On peut produire <strong>${formatNumber(expectedTot)} ${targetTotUnit}</strong> de mélange solide.`
+                        })
+                    };
+                }
+            }
+
+            // =========================================================================
+            // PROBLÈMES EN % V/V (Liquide dans liquide — Antigel, désinfectants, vinaigre)
+            // =========================================================================
+            static generatePercentVVProblem(type) {
+                const ctx = randItem(SCENARIOS.liquidLiquid);
+                const c_pct = randItem([3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 70]);
+                const tot_mL = randItem([100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 4000]);
+                const sol_mL = Math.round((c_pct / 100) * tot_mL * 10000) / 10000;
+
+                const totUnit = tot_mL >= 500 ? randItem(['mL', 'L']) : 'mL';
+                const totDisplay = totUnit === 'L' ? tot_mL / 1000 : tot_mL;
+
+                if (type === 'FIND_C') {
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Trouver la concentration (C)",
+                        unitBadge: "% V/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `On dilue <strong>${formatNumber(sol_mL)} mL</strong> de ${ctx.solute} dans de l'eau pour obtenir un volume final de <strong>${formatNumber(totDisplay)} ${totUnit}</strong> ${ctx.solution}. Quelle est la concentration volumique de ce mélange en <strong>% V/V</strong> ?`,
+                        expectedAnswer: c_pct,
+                        answerUnit: "% V/V",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Quantité de soluté (m) = <strong>${formatNumber(sol_mL)} mL</strong>`,
+                                `Quantité totale de solution (V) = ${formatNumber(totDisplay)} ${totUnit}` + (totUnit === 'L' ? ` × 1 000 = <strong>${formatNumber(tot_mL)} mL</strong>` : ''),
+                                `Concentration recherchée (C) = ? % V/V (mL / 100 mL)`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé en mL pour 100 mL)`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(sol_mL)} mL</span><span class="den">${formatNumber(tot_mL)} mL</span></span> × 100 = <strong>${formatNumber(c_pct)} % V/V</strong>`,
+                            conclusion: `La concentration volumique est de <strong>${formatNumber(c_pct)} % V/V</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetSolUnit = sol_mL >= 250 ? randItem(['mL', 'L']) : 'mL';
+                    const expectedSol = targetSolUnit === 'L' ? sol_mL / 1000 : sol_mL;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de soluté (m)",
+                        unitBadge: "% V/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Un bidon contient <strong>${formatNumber(totDisplay)} ${totUnit}</strong> ${ctx.solution} dont la concentration en ${ctx.solute} est de <strong>${formatNumber(c_pct)} % V/V</strong>. Quel volume de ${ctx.solute} pur, en <strong>${targetSolUnit}</strong>, ce bidon contient-il ?`,
+                        expectedAnswer: expectedSol,
+                        answerUnit: targetSolUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % V/V</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} mL</span><span class="den">100 mL</span></span>`,
+                                `Quantité totale de solution (V) = ${formatNumber(totDisplay)} ${totUnit}` + (totUnit === 'L' ? ` = <strong>${formatNumber(tot_mL)} mL</strong>` : ''),
+                                `Quantité de soluté recherchée (m) = ? ${targetSolUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; m = C × V`,
+                            calc: `m = <span class="fraction"><span class="num">${formatNumber(c_pct)} mL</span><span class="den">100 mL</span></span> × ${formatNumber(tot_mL)} mL = <strong>${formatNumber(sol_mL)} mL</strong>` +
+                                  (targetSolUnit === 'L' ? `<br>Conversion en L : ${formatNumber(sol_mL)} mL ÷ 1 000 = <strong>${formatNumber(expectedSol)} L</strong>` : ''),
+                            conclusion: `Le bidon contient <strong>${formatNumber(expectedSol)} ${targetSolUnit}</strong> de ${ctx.solute}.`
+                        })
+                    };
+                } else {
+                    const targetTotUnit = tot_mL >= 500 ? randItem(['mL', 'L']) : 'mL';
+                    const expectedTot = targetTotUnit === 'L' ? tot_mL / 1000 : tot_mL;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "% V/V",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Quel volume total ${ctx.solution}, en <strong>${targetTotUnit}</strong>, peut-on préparer avec <strong>${formatNumber(sol_mL)} mL</strong> de ${ctx.solute} pur si l'on souhaite obtenir une concentration de <strong>${formatNumber(c_pct)} % V/V</strong> ?`,
+                        expectedAnswer: expectedTot,
+                        answerUnit: targetTotUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_pct)} % V/V</strong> = <span class="fraction"><span class="num">${formatNumber(c_pct)} mL</span><span class="den">100 mL</span></span>`,
+                                `Quantité de soluté (m) = <strong>${formatNumber(sol_mL)} mL</strong>`,
+                                `Quantité totale de solution recherchée (V) = ? ${targetTotUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">m</span><span class="den">C</span></span>`,
+                            calc: `V = ${formatNumber(sol_mL)} mL ÷ <span class="fraction"><span class="num">${formatNumber(c_pct)} mL</span><span class="den">100 mL</span></span> = <span class="fraction"><span class="num">${formatNumber(sol_mL)} mL × 100 mL</span><span class="den">${formatNumber(c_pct)} mL</span></span> = <strong>${formatNumber(tot_mL)} mL</strong>` +
+                                  (targetTotUnit === 'L' ? `<br>Conversion en L : ${formatNumber(tot_mL)} mL ÷ 1 000 = <strong>${formatNumber(expectedTot)} L</strong>` : ''),
+                            conclusion: `On peut préparer <strong>${formatNumber(expectedTot)} ${targetTotUnit}</strong> de solution.`
+                        })
+                    };
+                }
+            }
+
+            // =========================================================================
+            // PROBLÈMES EN ppm (Eau potable, lac, rivière, piscine, sol, dentifrice)
+            // =========================================================================
+            static generatePPMProblem(type) {
+                const isSolid = Math.random() < 0.35;
+                const ctx = isSolid ? randItem(SCENARIOS.ppmSolid) : randItem(SCENARIOS.ppmLiquid);
+
+                const c_ppm = randItem([1.5, 2, 4, 5, 8, 10, 15, 20, 25, 40, 50, 75, 100, 125, 150, 200, 250, 400, 500, 800]);
+                const q_base = randItem([0.2, 0.25, 0.4, 0.5, 0.8, 1.5, 2, 2.5, 4, 5, 10]);
+                const m_mg = Math.round(c_ppm * q_base * 10000) / 10000;
+
+                const solUnit = m_mg >= 100 ? randItem(['mg', 'mg', 'g']) : 'mg';
+                const solDisplay = solUnit === 'g' ? m_mg / 1000 : m_mg;
+
+                const baseUnit = isSolid ? (q_base >= 1 ? 'kg' : 'g') : (q_base >= 1 ? 'L' : 'mL');
+                const baseDisplay = (baseUnit === 'g' || baseUnit === 'mL') ? q_base * 1000 : q_base;
+                const baseRefUnit = isSolid ? 'kg' : 'L';
+
+                if (type === 'FIND_C') {
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Trouver la concentration (C)",
+                        unitBadge: "ppm",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `L'analyse d'un échantillon de <strong>${formatNumber(baseDisplay)} ${baseUnit}</strong> ${ctx.medium} révèle la présence de <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${ctx.solute}. Quelle est la concentration en ${ctx.solute} exprimée en <strong>ppm</strong> ?`,
+                        expectedAnswer: c_ppm,
+                        answerUnit: "ppm",
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Quantité de soluté (m) = ${formatNumber(solDisplay)} ${solUnit}` + (solUnit === 'g' ? ` × 1 000 = <strong>${formatNumber(m_mg)} mg</strong>` : ''),
+                                `Quantité de solution (V) = ${formatNumber(baseDisplay)} ${baseUnit}` + (baseUnit !== baseRefUnit ? ` ÷ 1 000 = <strong>${formatNumber(q_base)} ${baseRefUnit}</strong>` : ''),
+                                `Rappel : 1 ppm = <strong>1 mg / ${baseRefUnit}</strong>`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (avec m en mg et V en ${baseRefUnit})`,
+                            calc: `C = <span class="fraction"><span class="num">${formatNumber(m_mg)} mg</span><span class="den">${formatNumber(q_base)} ${baseRefUnit}</span></span> = <strong>${formatNumber(c_ppm)} mg/${baseRefUnit} = ${formatNumber(c_ppm)} ppm</strong>`,
+                            conclusion: `La concentration en ${ctx.solute} est de <strong>${formatNumber(c_ppm)} ppm</strong>.`
+                        })
+                    };
+                } else if (type === 'FIND_M') {
+                    const targetSolUnit = m_mg >= 100 ? randItem(['mg', 'mg', 'g']) : 'mg';
+                    const expectedSol = targetSolUnit === 'g' ? m_mg / 1000 : m_mg;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de soluté (m)",
+                        unitBadge: "ppm",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `La concentration en ${ctx.solute} mesurée dans <strong>${formatNumber(baseDisplay)} ${baseUnit}</strong> ${ctx.medium} est de <strong>${formatNumber(c_ppm)} ppm</strong>. Quelle masse de ${ctx.solute}, en <strong>${targetSolUnit}</strong>, cet échantillon contient-il ?`,
+                        expectedAnswer: expectedSol,
+                        answerUnit: targetSolUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_ppm)} ppm</strong> = <strong>${formatNumber(c_ppm)} mg/${baseRefUnit}</strong>`,
+                                `Quantité de solution (V) = ${formatNumber(baseDisplay)} ${baseUnit}` + (baseUnit !== baseRefUnit ? ` = <strong>${formatNumber(q_base)} ${baseRefUnit}</strong>` : ''),
+                                `Quantité de soluté recherchée (m) = ? ${targetSolUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; m = C × V`,
+                            calc: `m = ${formatNumber(c_ppm)} mg/${baseRefUnit} × ${formatNumber(q_base)} ${baseRefUnit} = <strong>${formatNumber(m_mg)} mg</strong>` +
+                                  (targetSolUnit === 'g' ? `<br>Conversion en g : ${formatNumber(m_mg)} mg ÷ 1 000 = <strong>${formatNumber(expectedSol)} g</strong>` : ''),
+                            conclusion: `L'échantillon contient <strong>${formatNumber(expectedSol)} ${targetSolUnit}</strong> de ${ctx.solute}.`
+                        })
+                    };
+                } else {
+                    const targetBaseUnit = isSolid ? (q_base >= 1 ? 'kg' : 'g') : (q_base >= 1 ? 'L' : 'mL');
+                    const expectedBase = (targetBaseUnit === 'g' || targetBaseUnit === 'mL') ? q_base * 1000 : q_base;
+
+                    return {
+                        mode: 'ST',
+                        typeLabel: "Quantité de solution (V)",
+                        unitBadge: "ppm",
+                        contextLabel: `${ctx.icon} ${ctx.theme}`,
+                        icon: ctx.icon,
+                        text: `Quelle quantité ${ctx.medium}, en <strong>${targetBaseUnit}</strong>, renferme un total de <strong>${formatNumber(solDisplay)} ${solUnit}</strong> de ${ctx.solute} si la concentration est de <strong>${formatNumber(c_ppm)} ppm</strong> ?`,
+                        expectedAnswer: expectedBase,
+                        answerUnit: targetBaseUnit,
+                        steps: this.buildFormulaSteps({
+                            data: [
+                                `Concentration (C) = <strong>${formatNumber(c_ppm)} ppm</strong> = <strong>${formatNumber(c_ppm)} mg/${baseRefUnit}</strong>`,
+                                `Quantité de soluté (m) = ${formatNumber(solDisplay)} ${solUnit}` + (solUnit === 'g' ? ` = <strong>${formatNumber(m_mg)} mg</strong>` : ''),
+                                `Quantité de solution recherchée (V) = ? ${targetBaseUnit}`
+                            ],
+                            formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp;⟹&nbsp; V = <span class="fraction"><span class="num">m</span><span class="den">C</span></span>`,
+                            calc: `V = <span class="fraction"><span class="num">${formatNumber(m_mg)} mg</span><span class="den">${formatNumber(c_ppm)} mg/${baseRefUnit}</span></span> = <strong>${formatNumber(q_base)} ${baseRefUnit}</strong>` +
+                                  (targetBaseUnit !== baseRefUnit ? `<br>Conversion en ${targetBaseUnit} : ${formatNumber(q_base)} ${baseRefUnit} × 1 000 = <strong>${formatNumber(expectedBase)} ${targetBaseUnit}</strong>` : ''),
+                            conclusion: `La quantité ${ctx.medium} est de <strong>${formatNumber(expectedBase)} ${targetBaseUnit}</strong>.`
+                        })
+                    };
+                }
+            }
+
+            // =========================================================================
+            // CONVERSIONS D'UNITÉS DE CONCENTRATION (ST & STE)
+            // =========================================================================
+            static generateConversionProblem(unitFilter, mode = 'ST') {
+                if (mode === 'STE' && (unitFilter === 'mol/L' || (unitFilter === 'ALL' && Math.random() < 0.6))) {
+                    return this.generateSTEConversionProblem();
+                }
+
+                const convContexts = [
+                    { theme: "Aquarium récifal", icon: "🐠", desc: "d'eau d'aquarium marin" },
+                    { theme: "Sérum physiologique", icon: "🏥", desc: "de sérum physiologique" },
+                    { theme: "Boisson sportive", icon: "🏃", desc: "de boisson isotonique" },
+                    { theme: "Jardin hydroponique", icon: "🌱", desc: "de solution nutritive" },
+                    { theme: "Analyse d'un lac", icon: "🏞️", desc: "d'eau de lac échantillonnée" },
+                    { theme: "Eau potable", icon: "🚰", desc: "d'eau potable municipale" },
+                    { theme: "Cabane à sucre", icon: "🍁", desc: "de sève d'érable" },
+                    { theme: "Saumure", icon: "🥒", desc: "de saumure alimentaire" }
+                ];
+                const ctx = randItem(convContexts);
+
+                const conversions = [
+                    {
+                        from: '% m/V', to: 'g/L',
+                        gen: () => {
+                            const val = randItem([0.2, 0.5, 0.9, 1.2, 1.5, 2.5, 3, 4.5, 6, 8, 12, 15, 20]);
+                            const ans = Math.round(val * 10 * 10000) / 10000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} % m/V</strong> = <span class="fraction"><span class="num">${formatNumber(val)} g</span><span class="den">100 mL</span></span>`,
+                                    `Volume cible pour l'unité g/L : V = 1 L = <strong>1 000 mL</strong>`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (1 % m/V = 10 g/L)`,
+                                calc: `Dans 1 000 mL (1 L), il y a 10 fois plus de soluté que dans 100 mL :<br>C = ${formatNumber(val)} × 10 = <strong>${formatNumber(ans)} g/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} % m/V équivaut à <strong>${formatNumber(ans)} g/L</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'g/L', to: '% m/V',
+                        gen: () => {
+                            const val = randItem([2, 4, 5, 8, 9, 12, 15, 20, 25, 35, 40, 50, 75, 120, 150]);
+                            const ans = Math.round((val / 10) * 10000) / 10000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} g/L</strong> = <span class="fraction"><span class="num">${formatNumber(val)} g</span><span class="den">1 000 mL</span></span>`,
+                                    `Volume de référence pour le % m/V : V = <strong>100 mL</strong>`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé pour 100 mL)`,
+                                calc: `C = <span class="fraction"><span class="num">${formatNumber(val)} g</span><span class="den">1 000 mL</span></span> × 100 = <strong>${formatNumber(ans)} % m/V</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} g/L équivaut à <strong>${formatNumber(ans)} % m/V</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'g/L', to: 'ppm',
+                        gen: () => {
+                            const val = randItem([0.005, 0.01, 0.02, 0.025, 0.04, 0.05, 0.08, 0.12, 0.15, 0.25, 0.4, 0.5, 0.75, 1.2, 2.5]);
+                            const ans = Math.round(val * 1000 * 10000) / 10000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} g/L</strong>`,
+                                    `Rappel : 1 g = 1 000 mg et 1 ppm = <strong>1 mg/L</strong>`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (avec m en mg et V en L)`,
+                                calc: `Conversion des grammes en milligrammes : ${formatNumber(val)} g × 1 000 = ${formatNumber(ans)} mg<br>C = <span class="fraction"><span class="num">${formatNumber(ans)} mg</span><span class="den">1 L</span></span> = <strong>${formatNumber(ans)} ppm</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} g/L correspond à <strong>${formatNumber(ans)} ppm</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'ppm', to: 'g/L',
+                        gen: () => {
+                            const val = randItem([15, 25, 40, 50, 75, 100, 150, 200, 250, 400, 500, 750, 1200, 2500, 4000]);
+                            const ans = Math.round((val / 1000) * 100000) / 100000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} ppm</strong> = <strong>${formatNumber(val)} mg/L</strong>`,
+                                    `Conversion de masse : ${formatNumber(val)} mg ÷ 1 000 = <strong>${formatNumber(ans)} g</strong>`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (avec m en g et V en L)`,
+                                calc: `C = <span class="fraction"><span class="num">${formatNumber(ans)} g</span><span class="den">1 L</span></span> = <strong>${formatNumber(ans)} g/L</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} ppm équivaut à <strong>${formatNumber(ans)} g/L</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: '% m/m', to: 'ppm',
+                        gen: () => {
+                            const val = randItem([0.001, 0.002, 0.005, 0.008, 0.01, 0.015, 0.02, 0.04, 0.05, 0.08, 0.1, 0.25, 0.5]);
+                            const ans = Math.round(val * 10000 * 10000) / 10000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} % m/m</strong> = <span class="fraction"><span class="num">${formatNumber(val)} g</span><span class="den">100 g</span></span>`,
+                                    `Rappel : 1 % m/m = <strong>10 000 ppm</strong> (1 mg / 1 kg)`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (avec m en mg et V en kg)`,
+                                calc: `1) Pour 1 kg (1 000 g) de solution : m = ${formatNumber(val)} g × 10 = ${formatNumber(val * 10)} g<br>2) En milligrammes : ${formatNumber(val * 10)} g × 1 000 = <strong>${formatNumber(ans)} mg/kg (ppm)</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} % m/m correspond à <strong>${formatNumber(ans)} ppm</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'ppm', to: '% m/m',
+                        gen: () => {
+                            const val = randItem([50, 100, 200, 250, 400, 500, 750, 1000, 1500, 2000, 2500, 4000, 5000]);
+                            const ans = Math.round((val / 10000) * 100000) / 100000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} ppm</strong> = <span class="fraction"><span class="num">${formatNumber(val)} mg</span><span class="den">1 kg</span></span> = <span class="fraction"><span class="num">${formatNumber(val / 1000)} g</span><span class="den">1 000 g</span></span>`,
+                                    `Unité recherchée : <strong>% m/m</strong> (grammes pour <strong>100 g</strong>)`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé pour 100 g)`,
+                                calc: `C = <span class="fraction"><span class="num">${formatNumber(val / 1000)} g</span><span class="den">1 000 g</span></span> × 100 = <strong>${formatNumber(ans)} % m/m</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} ppm équivaut à <strong>${formatNumber(ans)} % m/m</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: '% m/V', to: 'ppm',
+                        gen: () => {
+                            const val = randItem([0.002, 0.004, 0.005, 0.01, 0.015, 0.02, 0.025, 0.05, 0.08, 0.1, 0.2]);
+                            const ans = Math.round(val * 10000 * 10000) / 10000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} % m/V</strong> = <span class="fraction"><span class="num">${formatNumber(val)} g</span><span class="den">100 mL</span></span>`,
+                                    `Unité recherchée : <strong>ppm</strong> (<strong>1 mg/L</strong>)`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (avec m en mg et V en L)`,
+                                calc: `1) Pour 1 L (1 000 mL) : m = ${formatNumber(val)} g × 10 = ${formatNumber(val * 10)} g<br>2) En mg/L : ${formatNumber(val * 10)} g × 1 000 = <strong>${formatNumber(ans)} mg/L = ${formatNumber(ans)} ppm</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} % m/V équivaut à <strong>${formatNumber(ans)} ppm</strong>.`
+                            };
+                        }
+                    },
+                    {
+                        from: 'ppm', to: '% m/V',
+                        gen: () => {
+                            const val = randItem([50, 100, 150, 200, 250, 400, 500, 800, 1000, 1200, 2000, 2500, 5000]);
+                            const ans = Math.round((val / 10000) * 100000) / 100000;
+                            return {
+                                val, ans,
+                                data: [
+                                    `Concentration initiale : C = <strong>${formatNumber(val)} ppm</strong> = <span class="fraction"><span class="num">${formatNumber(val)} mg</span><span class="den">1 L</span></span> = <span class="fraction"><span class="num">${formatNumber(val / 1000)} g</span><span class="den">1 000 mL</span></span>`,
+                                    `Unité recherchée : <strong>% m/V</strong> (grammes pour <strong>100 mL</strong>)`
+                                ],
+                                formula: `C = <span class="fraction"><span class="num">m</span><span class="den">V</span></span> &nbsp; (exprimé pour 100 mL)`,
+                                calc: `C = <span class="fraction"><span class="num">${formatNumber(val / 1000)} g</span><span class="den">1 000 mL</span></span> × 100 = <strong>${formatNumber(ans)} % m/V</strong>`,
+                                conclusion: `Une concentration de ${formatNumber(val)} ppm équivaut à <strong>${formatNumber(ans)} % m/V</strong>.`
+                            };
+                        }
+                    }
+                ];
+
+                let pool = conversions;
+                if (unitFilter && unitFilter !== 'ALL' && unitFilter !== 'mol/L') {
+                    const filtered = conversions.filter(c => c.from === unitFilter || c.to === unitFilter);
+                    if (filtered.length > 0) pool = filtered;
+                }
+
+                const selected = randItem(pool);
+                const details = selected.gen();
+
+                return {
+                    mode: 'ST',
+                    typeLabel: "Conversion d'unités",
+                    unitBadge: `${selected.from} → ${selected.to}`,
+                    contextLabel: `${ctx.icon} ${ctx.theme}`,
+                    icon: ctx.icon,
+                    text: `Un échantillon ${ctx.desc} présente une concentration de <strong>${formatNumber(details.val)} ${selected.from}</strong>. Convertis cette concentration en <strong>${selected.to}</strong>.`,
+                    expectedAnswer: details.ans,
+                    answerUnit: selected.to,
+                    steps: this.buildFormulaSteps({
+                        data: details.data,
+                        formula: details.formula,
+                        calc: details.calc,
+                        conclusion: details.conclusion
+                    })
+                };
+            }
+
+            static buildFormulaSteps({ data, formula, calc, conclusion }) {
+                const dataList = data.map(item => `<li>${item}</li>`).join('');
+                return `
+                    <div class="step-box">
+                        <span class="step-title">1. Données et conversions d'unités</span>
+                        <ul class="step-list">${dataList}</ul>
+                    </div>
+                    <div class="step-box">
+                        <span class="step-title">2. Formule utilisée</span>
+                        <div class="step-calc">${formula}</div>
+                    </div>
+                    <div class="step-box">
+                        <span class="step-title">3. Calcul</span>
+                        <div class="step-calc">${calc}</div>
+                    </div>
+                    <div class="step-box final">
+                        <span class="step-title">4. Réponse finale</span>
+                        <div class="step-calc">${conclusion}</div>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * CONTRÔLEUR DE L'APPLICATION AVEC HISTORIQUE ET LOCALSTORAGE
+         */
+        class ConcentrationApp {
+            constructor() {
+                this.state = {
+                    mode: 'ST',
+                    filterType: 'ALL',
+                    filterUnit: 'ALL',
+                    history: [],      // Tableau d'entrées : { problem, userRaw, userNum, status: 'unanswered'|'correct'|'wrong', scored: boolean }
+                    currentIndex: -1,
+                    streak: 0
+                };
+
+                this.dom = {
+                    programFullName: document.getElementById('program-full-name'),
+                    btnModeST: document.getElementById('btn-mode-st'),
+                    btnModeSTE: document.getElementById('btn-mode-ste'),
+                    headerIcon: document.getElementById('header-icon'),
+                    headerModePill: document.getElementById('header-mode-pill'),
+                    headerSubtitle: document.getElementById('header-subtitle'),
+                    sessionSummaryText: document.getElementById('session-summary-text'),
+                    btnPrev: document.getElementById('btn-prev'),
+                    btnNext: document.getElementById('btn-next'),
+                    btnResetSession: document.getElementById('btn-reset-session'),
+                    resetConfirmBar: document.getElementById('reset-confirm-bar'),
+                    btnConfirmReset: document.getElementById('btn-confirm-reset'),
+                    btnCancelReset: document.getElementById('btn-cancel-reset'),
+                    problemPills: document.getElementById('problem-pills'),
+                    filterType: document.getElementById('filter-type'),
+                    filterUnit: document.getElementById('filter-unit'),
+                    btnToggleMemo: document.getElementById('btn-toggle-memo'),
+                    memoPanel: document.getElementById('memo-panel'),
+                    memoArrow: document.getElementById('memo-arrow'),
+                    memoSteFormula: document.getElementById('memo-ste-formula'),
+                    memoSteUnit: document.getElementById('memo-ste-unit'),
+                    memoSteSection: document.getElementById('memo-ste-section'),
+                    solutionHeaderTitle: document.getElementById('solution-header-title'),
+                    badgeType: document.getElementById('problem-badge-type'),
+                    badgeUnit: document.getElementById('problem-badge-unit'),
+                    badgeContext: document.getElementById('problem-badge-context'),
+                    problemNumber: document.getElementById('problem-number'),
+                    problemAvatar: document.getElementById('problem-avatar'),
+                    problemText: document.getElementById('problem-text'),
+                    userAnswer: document.getElementById('user-answer'),
+                    answerUnitLabel: document.getElementById('answer-unit-label'),
+                    btnCheck: document.getElementById('btn-check'),
+                    btnRetry: document.getElementById('btn-retry'),
+                    btnNew: document.getElementById('btn-new'),
+                    inputWarning: document.getElementById('input-warning'),
+                    feedbackContainer: document.getElementById('feedback-container'),
+                    feedbackBanner: document.getElementById('feedback-banner'),
+                    feedbackIcon: document.getElementById('feedback-icon'),
+                    feedbackTitle: document.getElementById('feedback-title'),
+                    feedbackSubtitle: document.getElementById('feedback-subtitle'),
+                    solutionSteps: document.getElementById('solution-steps'),
+                    statCorrect: document.getElementById('stat-correct'),
+                    statAttempts: document.getElementById('stat-attempts'),
+                    statStreak: document.getElementById('stat-streak')
+                };
+
+                this.bindEvents();
+                this.initSession();
+            }
+
+            initSession() {
+                const restored = this.loadFromStorage();
+                if (restored && Array.isArray(this.state.history) && this.state.history.length > 0) {
+                    this.dom.filterType.value = this.state.filterType || 'ALL';
+                    this.applyModeUI(this.state.mode || 'ST');
+                    this.dom.filterUnit.value = this.state.filterUnit || 'ALL';
+                    if (this.state.currentIndex < 0 || this.state.currentIndex >= this.state.history.length) {
+                        this.state.currentIndex = this.state.history.length - 1;
+                    }
+                    this.renderCurrentProblem();
+                } else {
+                    this.applyModeUI('ST');
+                    this.addNewProblem();
+                }
+            }
+
+            saveToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+                } catch (err) {
+                    // Ignorer silencieusement si le stockage local est bloqué
+                }
+            }
+
+            loadFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return false;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.history)) {
+                        this.state = {
+                            mode: parsed.mode || 'ST',
+                            filterType: parsed.filterType || 'ALL',
+                            filterUnit: parsed.filterUnit || 'ALL',
+                            history: parsed.history,
+                            currentIndex: typeof parsed.currentIndex === 'number' ? parsed.currentIndex : parsed.history.length - 1,
+                            streak: typeof parsed.streak === 'number' ? parsed.streak : 0
+                        };
+                        return true;
+                    }
+                } catch (err) {
+                    return false;
+                }
+                return false;
+            }
+
+            applyModeUI(newMode) {
+                this.state.mode = newMode;
+                const steOptions = document.querySelectorAll('.ste-only');
+
+                if (newMode === 'STE') {
+                    document.body.classList.add('mode-ste');
+                    this.dom.programFullName.textContent = "Science et technologie de l'environnement (STE)";
+                    this.dom.btnModeSTE.classList.add('active');
+                    this.dom.btnModeST.classList.remove('active');
+
+                    this.dom.headerIcon.textContent = "⚛️";
+                    this.dom.headerModePill.textContent = "Mode STE";
+                    this.dom.headerSubtitle.innerHTML = `Science et technologie de l'environnement — (<span class="mono"><strong>C = m / V</strong></span> &amp; <span class="mono"><strong>C = n / V</strong></span>)`;
+
+                    steOptions.forEach(el => el.classList.remove('hidden'));
+                    this.dom.memoSteFormula.classList.remove('hidden');
+                    this.dom.memoSteUnit.classList.remove('hidden');
+                    this.dom.memoSteSection.classList.remove('hidden');
+                } else {
+                    document.body.classList.remove('mode-ste');
+                    this.dom.programFullName.textContent = "Science et technologie (ST)";
+                    this.dom.btnModeST.classList.add('active');
+                    this.dom.btnModeSTE.classList.remove('active');
+
+                    this.dom.headerIcon.textContent = "🧪";
+                    this.dom.headerModePill.textContent = "Mode ST";
+                    this.dom.headerSubtitle.innerHTML = `Science et technologie — Calculs et conversions (<span class="mono"><strong>C = m / V</strong></span>)`;
+
+                    if (this.dom.filterUnit.value === 'mol/L') {
+                        this.dom.filterUnit.value = 'ALL';
+                        this.state.filterUnit = 'ALL';
+                    }
+                    steOptions.forEach(el => el.classList.add('hidden'));
+                    this.dom.memoSteFormula.classList.add('hidden');
+                    this.dom.memoSteUnit.classList.add('hidden');
+                    this.dom.memoSteSection.classList.add('hidden');
+                }
+            }
+
+            setMode(newMode) {
+                if (this.state.mode === newMode) return;
+                this.applyModeUI(newMode);
+                this.addNewProblem();
+            }
+
+            bindEvents() {
+                this.dom.btnModeST.addEventListener('click', () => this.setMode('ST'));
+                this.dom.btnModeSTE.addEventListener('click', () => this.setMode('STE'));
+
+                this.dom.btnPrev.addEventListener('click', () => {
+                    if (this.state.currentIndex > 0) {
+                        this.goToProblem(this.state.currentIndex - 1);
+                    }
+                });
+
+                this.dom.btnNext.addEventListener('click', () => {
+                    if (this.state.currentIndex < this.state.history.length - 1) {
+                        this.goToProblem(this.state.currentIndex + 1);
+                    }
+                });
+
+                this.dom.btnResetSession.addEventListener('click', () => {
+                    this.dom.resetConfirmBar.classList.toggle('hidden');
+                });
+
+                this.dom.btnCancelReset.addEventListener('click', () => {
+                    this.dom.resetConfirmBar.classList.add('hidden');
+                });
+
+                this.dom.btnConfirmReset.addEventListener('click', () => {
+                    this.dom.resetConfirmBar.classList.add('hidden');
+                    try {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } catch (err) {}
+                    this.state.history = [];
+                    this.state.currentIndex = -1;
+                    this.state.streak = 0;
+                    this.addNewProblem();
+                });
+
+                this.dom.btnToggleMemo.addEventListener('click', () => {
+                    const isHidden = this.dom.memoPanel.classList.contains('hidden');
+                    this.dom.memoPanel.classList.toggle('hidden');
+                    this.dom.memoArrow.textContent = isHidden ? '▲' : '▼';
+                });
+
+                this.dom.btnCheck.addEventListener('click', () => this.checkAnswer());
+
+                this.dom.userAnswer.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.checkAnswer();
+                    }
+                });
+
+                this.dom.userAnswer.addEventListener('input', () => {
+                    this.dom.inputWarning.classList.add('hidden');
+                    const entry = this.getCurrentEntry();
+                    if (entry && entry.status === 'unanswered') {
+                        entry.userRaw = this.dom.userAnswer.value;
+                        this.saveToStorage();
+                    }
+                });
+
+                this.dom.btnRetry.addEventListener('click', () => this.resetCurrentProblem());
+                this.dom.btnNew.addEventListener('click', () => this.addNewProblem());
+
+                this.dom.filterType.addEventListener('change', () => {
+                    this.state.filterType = this.dom.filterType.value;
+                    this.addNewProblem();
+                });
+
+                this.dom.filterUnit.addEventListener('change', () => {
+                    this.state.filterUnit = this.dom.filterUnit.value;
+                    this.addNewProblem();
+                });
+            }
+
+            getCurrentEntry() {
+                return this.state.history[this.state.currentIndex] || null;
+            }
+
+            addNewProblem() {
+                const problem = ProblemGenerator.generate(
+                    this.dom.filterType.value,
+                    this.dom.filterUnit.value,
+                    this.state.mode
+                );
+
+                this.state.history.push({
+                    problem,
+                    userRaw: '',
+                    userNum: null,
+                    status: 'unanswered',
+                    scored: false
+                });
+                this.state.currentIndex = this.state.history.length - 1;
+                this.saveToStorage();
+                this.renderCurrentProblem();
+            }
+
+            goToProblem(index) {
+                if (index < 0 || index >= this.state.history.length) return;
+                this.state.currentIndex = index;
+                this.saveToStorage();
+                this.renderCurrentProblem();
+            }
+
+            renderCurrentProblem() {
+                const entry = this.getCurrentEntry();
+                if (!entry) return;
+
+                const p = entry.problem;
+                const total = this.state.history.length;
+                const idx = this.state.currentIndex;
+
+                this.dom.problemNumber.textContent = `Problème #${idx + 1} / ${total}`;
+                this.dom.badgeType.textContent = p.typeLabel;
+                this.dom.badgeUnit.textContent = p.unitBadge;
+                this.dom.badgeContext.textContent = p.contextLabel;
+                this.dom.problemAvatar.textContent = p.icon;
+                this.dom.problemText.innerHTML = p.text;
+                this.dom.answerUnitLabel.textContent = p.answerUnit;
+
+                if (p.mode === 'STE') {
+                    this.dom.solutionHeaderTitle.textContent = "📋 Démarche détaillée (Formules C = m / V et C = n / V)";
+                } else {
+                    this.dom.solutionHeaderTitle.textContent = "📋 Démarche détaillée (Formule C = m / V)";
+                }
+
+                this.dom.userAnswer.value = entry.userRaw || '';
+                this.dom.userAnswer.classList.remove('state-correct', 'state-wrong');
+                this.dom.inputWarning.classList.add('hidden');
+
+                if (entry.status === 'correct' || entry.status === 'wrong') {
+                    this.showFeedback(entry.status === 'correct', entry.userNum, p.expectedAnswer);
+                } else {
+                    this.dom.feedbackContainer.classList.add('hidden');
+                    this.dom.userAnswer.focus();
+                }
+
+                this.renderNavigationUI();
+                this.updateStatsUI();
+            }
+
+            renderNavigationUI() {
+                const total = this.state.history.length;
+                const idx = this.state.currentIndex;
+
+                this.dom.btnPrev.disabled = idx <= 0;
+                this.dom.btnNext.disabled = idx >= total - 1;
+
+                const solvedCount = this.state.history.filter(item => item.status === 'correct').length;
+                this.dom.sessionSummaryText.textContent = `Session sauvegardée • ${total} problème${total > 1 ? 's' : ''} (${solvedCount} réussi${solvedCount > 1 ? 's' : ''})`;
+
+                this.dom.problemPills.innerHTML = '';
+                this.state.history.forEach((item, i) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'problem-pill';
+                    if (item.status === 'correct') btn.classList.add('status-correct');
+                    if (item.status === 'wrong') btn.classList.add('status-wrong');
+                    if (i === idx) btn.classList.add('is-current');
+
+                    btn.textContent = `${i + 1}`;
+                    const statusLabel = item.status === 'correct' ? 'Réussi' : (item.status === 'wrong' ? 'Erreur' : 'En cours');
+                    btn.title = `Problème #${i + 1} (${item.problem.unitBadge}) — ${statusLabel}`;
+                    btn.setAttribute('aria-label', btn.title);
+
+                    btn.addEventListener('click', () => this.goToProblem(i));
+                    this.dom.problemPills.appendChild(btn);
+                });
+            }
+
+            resetCurrentProblem() {
+                const entry = this.getCurrentEntry();
+                if (!entry) return;
+
+                entry.userRaw = '';
+                entry.userNum = null;
+                entry.status = 'unanswered';
+                this.saveToStorage();
+                this.renderCurrentProblem();
+            }
+
+            checkAnswer() {
+                const entry = this.getCurrentEntry();
+                if (!entry) return;
+
+                const rawVal = this.dom.userAnswer.value;
+                const userVal = parseUserNumber(rawVal);
+
+                if (isNaN(userVal)) {
+                    this.dom.inputWarning.classList.remove('hidden');
+                    this.dom.userAnswer.focus();
+                    return;
+                }
+
+                const expected = entry.problem.expectedAnswer;
+                const tolerance = Math.max(Math.abs(expected) * 0.02, 0.0005);
+                const isCorrect = Math.abs(userVal - expected) <= tolerance;
+
+                entry.userRaw = rawVal;
+                entry.userNum = userVal;
+                entry.status = isCorrect ? 'correct' : 'wrong';
+
+                if (!entry.scored) {
+                    entry.scored = true;
+                    if (isCorrect) {
+                        this.state.streak++;
+                    } else {
+                        this.state.streak = 0;
+                    }
+                }
+
+                this.saveToStorage();
+                this.showFeedback(isCorrect, userVal, expected);
+                this.renderNavigationUI();
+                this.updateStatsUI();
+            }
+
+            showFeedback(isCorrect, userVal, expected) {
+                const entry = this.getCurrentEntry();
+                if (!entry) return;
+
+                const unit = entry.problem.answerUnit;
+                this.dom.feedbackContainer.classList.remove('hidden');
+                this.dom.solutionSteps.innerHTML = entry.problem.steps;
+
+                this.dom.userAnswer.classList.remove('state-correct', 'state-wrong');
+
+                if (isCorrect) {
+                    this.dom.userAnswer.classList.add('state-correct');
+                    this.dom.feedbackBanner.className = "feedback-banner correct";
+                    this.dom.feedbackIcon.textContent = "✓";
+                    this.dom.feedbackTitle.textContent = "Excellent ! Bonne réponse !";
+                    this.dom.feedbackSubtitle.innerHTML = `Tu as répondu <strong>${formatNumber(userVal)} ${unit}</strong> (valeur exacte : <strong>${formatNumber(expected)} ${unit}</strong>).`;
+                } else {
+                    this.dom.userAnswer.classList.add('state-wrong');
+                    this.dom.feedbackBanner.className = "feedback-banner wrong";
+                    this.dom.feedbackIcon.textContent = "✕";
+                    this.dom.feedbackTitle.textContent = "Pas tout à fait...";
+                    this.dom.feedbackSubtitle.innerHTML = `Ta réponse : <strong>${formatNumber(userVal)} ${unit}</strong> • Réponse attendue : <strong>${formatNumber(expected)} ${unit}</strong>. Consulte la démarche ci-dessous !`;
+                }
+            }
+
+            updateStatsUI() {
+                const correctCount = this.state.history.filter(item => item.status === 'correct').length;
+                const attemptCount = this.state.history.filter(item => item.scored).length;
+
+                this.dom.statCorrect.textContent = correctCount;
+                this.dom.statAttempts.textContent = attemptCount;
+                this.dom.statStreak.textContent = this.state.streak;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app = new ConcentrationApp();
+        });
+    </script>
+</body>
+</html>
